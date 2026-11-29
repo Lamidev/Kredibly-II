@@ -32,6 +32,7 @@ const RESERVED_PATHS = new Set([
   "/favicon.ico",
   "/krediblyrevamped.png",
   "/kredibly-k-icon.png",
+  "/google4d682cf168a8ae73.html",
 ]);
 
 const LEGACY_URL_REDIRECTS: Record<string, string> = {
