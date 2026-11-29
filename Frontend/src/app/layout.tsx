@@ -43,13 +43,15 @@ export const metadata: Metadata = {
   },
   icons: {
     icon: [
-      { url: "/favicon.ico" },
-      { url: "/favicon-16x16.png", sizes: "16x16", type: "image/png" },
-      { url: "/favicon-32x32.png", sizes: "32x32", type: "image/png" },
+      { url: "/favicon.ico?v=2" },
+      { url: "/favicon-16x16.png?v=2", sizes: "16x16", type: "image/png" },
+      { url: "/favicon-32x32.png?v=2", sizes: "32x32", type: "image/png" },
+      { url: "/android-chrome-192x192.png?v=2", sizes: "192x192", type: "image/png" },
     ],
     apple: [
-      { url: "/apple-touch-icon.png", sizes: "180x180", type: "image/png" },
+      { url: "/apple-touch-icon.png?v=2", sizes: "180x180", type: "image/png" },
     ],
+    shortcut: [{ url: "/favicon.ico?v=2" }],
   },
   manifest: "/site.webmanifest",
   openGraph: {
@@ -60,9 +62,9 @@ export const metadata: Metadata = {
     siteName: "Kredibly",
     images: [
       {
-        url: "/krediblyoriginal.jpeg",
-        width: 1200,
-        height: 630,
+        url: "/krediblyoriginal.jpeg?v=2",
+        width: 1024,
+        height: 1024,
         alt: "Kredibly Platform",
       },
     ],
@@ -74,7 +76,7 @@ export const metadata: Metadata = {
     title: "Kredibly — Turn your social media into your online shop",
     description:
       "Create your free online store in 2 minutes. Add products and start selling on WhatsApp and Instagram.",
-    images: ["/krediblyoriginal.jpeg"],
+    images: ["/krediblyoriginal.jpeg?v=2"],
   },
 };
 
@@ -105,7 +107,18 @@ export default function RootLayout({
       name: "Kredibly",
       legalName: "Akinbyte Technologies Limited",
       url: "https://usekredibly.com",
+      logo: {
+        "@type": "ImageObject",
+        url: "https://usekredibly.com/android-chrome-512x512.png?v=2",
+        width: 512,
+        height: 512,
+      },
+      image: "https://usekredibly.com/krediblyoriginal.jpeg?v=2",
       email: "support@usekredibly.com",
+      sameAs: [
+        "https://www.instagram.com/usekredibly",
+        "https://x.com/usekredibly",
+      ],
       areaServed: {
         "@type": "Country",
         name: "Nigeria",

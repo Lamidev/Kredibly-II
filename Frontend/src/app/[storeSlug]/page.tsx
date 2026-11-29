@@ -44,9 +44,21 @@ export async function generateMetadata({
   const title = buildStoreMetaTitle(store.name);
   const description = buildStoreMetaDescription(store);
   const indexable = isStoreIndexable(store);
+  const firstProductImage = store.products?.find(
+    (p: any) =>
+      Array.isArray(p?.images) &&
+      typeof p.images[0] === "string" &&
+      p.images[0].trim()
+  )?.images?.[0];
+
   const ogImage = store.logoUrl
     ? getImageUrl(store.logoUrl)
-    : "https://usekredibly.com/krediblyoriginal.jpeg";
+    : firstProductImage
+      ? getImageUrl(firstProductImage)
+      : "https://usekredibly.com/krediblyoriginal.jpeg?v=2";
+  const faviconUrl = store.logoUrl
+    ? getImageUrl(store.logoUrl)
+    : "https://usekredibly.com/android-chrome-192x192.png?v=2";
 
   return {
     title,
@@ -57,13 +69,13 @@ export async function generateMetadata({
       : { index: false, follow: false },
     icons: {
       icon: [
-        { url: ogImage },
-        { url: ogImage, sizes: "192x192" },
+        { url: faviconUrl },
+        { url: faviconUrl, sizes: "192x192" },
       ],
       apple: [
-        { url: ogImage, sizes: "180x180" },
+        { url: faviconUrl, sizes: "180x180" },
       ],
-      shortcut: [{ url: ogImage }],
+      shortcut: [{ url: faviconUrl }],
     },
     alternates: {
       canonical: `https://${params.storeSlug}.kredibly.shop`,

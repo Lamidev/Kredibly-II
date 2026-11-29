@@ -53,7 +53,11 @@ export async function generateMetadata({
     ? store.logoUrl.startsWith("http")
       ? store.logoUrl
       : `${API_URL.replace("/api", "")}${store.logoUrl}`
-    : undefined;
+    : "https://usekredibly.com/krediblyoriginal.jpeg?v=2";
+
+  const faviconUrl = store.logoUrl
+    ? fallbackLogo
+    : "https://usekredibly.com/android-chrome-192x192.png?v=2";
 
   const primaryImage = product.images?.[0]
     ? product.images[0].startsWith("http")
@@ -67,6 +71,11 @@ export async function generateMetadata({
     robots: isStoreIndexable(store)
       ? { index: true, follow: true }
       : { index: false, follow: false },
+    icons: {
+      icon: [{ url: faviconUrl, sizes: "192x192" }],
+      apple: [{ url: faviconUrl, sizes: "180x180" }],
+      shortcut: [{ url: faviconUrl }],
+    },
     alternates: {
       canonical: `https://${params.storeSlug}.kredibly.shop/p/${params.productSlug}`,
     },

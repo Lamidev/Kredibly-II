@@ -37,7 +37,7 @@ export async function generateMetadata({
     `Learn more about ${store.name}, verified products, and direct ordering on Kredibly.`;
   const ogImage = store.logoUrl
     ? getImageUrl(store.logoUrl)
-    : "https://usekredibly.com/krediblyoriginal.jpeg";
+    : "https://usekredibly.com/krediblyoriginal.jpeg?v=2";
 
   return {
     title,
