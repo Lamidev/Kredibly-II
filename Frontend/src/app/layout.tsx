@@ -39,6 +39,7 @@ export const metadata: Metadata = {
     google: "google4d682cf168a8ae73",
     other: {
       "facebook-domain-verification": "2s0jt80h2mu4iv9nt4dbvkriibdva2",
+      "msvalidate.01": "CF087A315750A3FAC29C358A06F8001D",
     },
   },
   icons: {
