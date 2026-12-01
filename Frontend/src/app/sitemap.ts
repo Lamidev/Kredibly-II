@@ -9,6 +9,44 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
   const host = (headers().get("host") || "").split(":")[0].toLowerCase();
   const now = new Date();
 
+  if (host === "kredibly.shop" || host === "www.kredibly.shop") {
+    try {
+      const res = await fetch(`${API_URL}/public/sitemap/stores`, {
+        cache: "no-store",
+      });
+      if (!res.ok) return [];
+      const json = await res.json();
+      const stores: Array<{
+        slug: string;
+        updatedAt?: string;
+        products?: Array<{ slug: string; updatedAt?: string }>;
+      }> = json.data || [];
+
+      const entries: MetadataRoute.Sitemap = [];
+      for (const store of stores) {
+        const storeBase = `https://${store.slug}.kredibly.shop`;
+        entries.push({
+          url: storeBase,
+          lastModified: store.updatedAt ? new Date(store.updatedAt) : now,
+          changeFrequency: "daily",
+          priority: 1.0,
+        });
+
+        for (const product of store.products || []) {
+          entries.push({
+            url: `${storeBase}/p/${product.slug}`,
+            lastModified: product.updatedAt ? new Date(product.updatedAt) : now,
+            changeFrequency: "weekly",
+            priority: 0.8,
+          });
+        }
+      }
+      return entries;
+    } catch {
+      return [];
+    }
+  }
+
   if (
     host.endsWith(".kredibly.shop") &&
     host !== "kredibly.shop" &&

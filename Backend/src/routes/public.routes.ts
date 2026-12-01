@@ -23,6 +23,7 @@ const publicReadLimiter = createRateLimiter({
 });
 
 // Public routes (no authentication required)
+router.get("/sitemap/stores", publicReadLimiter, PublicController.getSitemapStores);
 router.get("/stores/:storeSlug", publicReadLimiter, PublicController.getStore);
 router.get("/stores/:storeSlug/track", trackLimiter, PublicController.trackOrders);
 router.get("/stores/:storeSlug/products/:productSlug", publicReadLimiter, PublicController.getProduct);
