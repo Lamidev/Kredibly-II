@@ -18,6 +18,19 @@ const newsletterSchema = z.object({
 });
 
 export class PublicController {
+  static async getSitemapStores(_req: Request, res: Response, next: NextFunction) {
+    try {
+      const stores = await PublicStoreService.getIndexableStoresForSitemap();
+
+      return res.status(200).json({
+        success: true,
+        data: stores,
+      });
+    } catch (error) {
+      next(error);
+    }
+  }
+
   static async getStore(req: Request, res: Response, next: NextFunction) {
     try {
       const slug = req.params.storeSlug;

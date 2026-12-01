@@ -11,6 +11,52 @@ function hasAtLeastOneSocialLink(socialLinks: unknown): boolean {
 
 export class PublicStoreService {
   /**
+   * Get all stores that meet Kredibly's SEO indexability metrics for the master kredibly.shop sitemap
+   */
+  static async getIndexableStoresForSitemap() {
+    const stores = await prisma.store.findMany({
+      where: {
+        isActive: true,
+        allowSearchIndexing: true,
+        logoUrl: { not: null },
+        address: { not: null },
+      },
+      select: {
+        slug: true,
+        updatedAt: true,
+        description: true,
+        aboutText: true,
+        address: true,
+        logoUrl: true,
+        socialLinks: true,
+        products: {
+          where: { isActive: true },
+          select: {
+            slug: true,
+            updatedAt: true,
+          },
+          orderBy: { updatedAt: "desc" },
+        },
+      },
+      orderBy: { updatedAt: "desc" },
+    });
+
+    return stores
+      .filter((store) => {
+        const hasLogo = Boolean(store.logoUrl?.trim());
+        const hasBio = Boolean(store.description?.trim() || store.aboutText?.trim());
+        const hasAddress = Boolean(store.address?.trim());
+        const hasSocial = hasAtLeastOneSocialLink(store.socialLinks);
+        return hasLogo && hasBio && hasAddress && hasSocial && store.products.length >= 5;
+      })
+      .map((store) => ({
+        slug: store.slug,
+        updatedAt: store.updatedAt,
+        products: store.products,
+      }));
+  }
+
+  /**
    * Get public store profile, KredScore metrics, and active products by slug
    */
   static async getStoreBySlug(slug: string) {
