@@ -2,6 +2,7 @@
 
 import { useEffect, useState } from "react";
 import Link from "next/link";
+import { toast } from "sonner";
 import { api } from "@/lib/api";
 import { formatCurrency } from "@/lib/utils";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
@@ -45,6 +46,8 @@ export default function SuperAdminOverviewPage() {
     try {
       const res = await api.get("/admin/overview");
       setData(res.data.data);
+    } catch {
+      toast.error("Failed to load overview.");
     } finally {
       setLoading(false);
     }
@@ -64,7 +67,7 @@ export default function SuperAdminOverviewPage() {
 
   return (
     <div className="space-y-6">
-      <div className="flex items-center justify-between gap-4">
+      <div className="flex flex-wrap items-center justify-between gap-4">
         <div>
           <h1 className="font-display text-2xl font-bold text-[#0f172a] tracking-tight">
             Platform Overview

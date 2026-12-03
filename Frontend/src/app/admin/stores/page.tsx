@@ -18,11 +18,20 @@ import {
   Unlock,
 } from "lucide-react";
 
+type SubscriptionTier = "STARTER" | "STARTER_PLUS" | "PRO" | "BUSINESS";
+
+const TIER_LABELS: Record<SubscriptionTier, string> = {
+  STARTER: "Starter",
+  STARTER_PLUS: "Starter Plus",
+  PRO: "Deluxe (Pro)",
+  BUSINESS: "Ultimate",
+};
+
 interface AdminStore {
   id: string;
   name: string;
   slug: string;
-  subscriptionTier: "STARTER" | "PRO" | "BUSINESS";
+  subscriptionTier: SubscriptionTier;
   isActive: boolean;
   kycStatus: string;
   withdrawalLockedUntil?: string | null;
@@ -60,6 +69,8 @@ export default function AdminStoresPage() {
         `/admin/stores?tier=${tierFilter}&search=${encodeURIComponent(search)}`
       );
       setStores(res.data.data || []);
+    } catch {
+      toast.error("Failed to load stores.");
     } finally {
       setLoading(false);
     }
@@ -72,7 +83,7 @@ export default function AdminStoresPage() {
   const handleUpdateStore = async (
     id: string,
     payload: {
-      subscriptionTier?: "STARTER" | "PRO" | "BUSINESS";
+      subscriptionTier?: SubscriptionTier;
       isActive?: boolean;
       clearWithdrawalLock?: boolean;
     }
@@ -119,7 +130,7 @@ export default function AdminStoresPage() {
 
   return (
     <div className="space-y-6">
-      <div className="flex items-center justify-between gap-4">
+      <div className="flex flex-wrap items-center justify-between gap-4">
         <div>
           <h1 className="font-display text-2xl font-bold text-[#0f172a] tracking-tight">
             Stores &amp; Merchants
@@ -137,7 +148,7 @@ export default function AdminStoresPage() {
       {/* Filters & Search */}
       <div className="flex flex-col sm:flex-row gap-3 justify-between">
         <div className="flex items-center gap-1.5 flex-wrap">
-          {["ALL", "STARTER", "PRO", "BUSINESS"].map((t) => (
+          {(["ALL", "STARTER", "STARTER_PLUS", "PRO", "BUSINESS"] as const).map((t) => (
             <button
               key={t}
               type="button"
@@ -148,7 +159,7 @@ export default function AdminStoresPage() {
                   : "bg-white border border-slate-200 text-slate-600 hover:text-[#0f172a]"
               }`}
             >
-              {t === "ALL" ? "All Plans" : t}
+              {t === "ALL" ? "All Plans" : TIER_LABELS[t]}
             </button>
           ))}
         </div>
@@ -219,7 +230,9 @@ export default function AdminStoresPage() {
                       </p>
                     </td>
                     <td className="px-5 py-3.5">
-                      <Badge variant="secondary">{s.subscriptionTier}</Badge>
+                      <Badge variant="secondary">
+                        {TIER_LABELS[s.subscriptionTier] || s.subscriptionTier}
+                      </Badge>
                     </td>
                     <td className="px-5 py-3.5 font-semibold text-[#0f172a]">
                       {formatCurrency(s.wallet?.availableBalance || 0)}
@@ -281,8 +294,8 @@ export default function AdminStoresPage() {
               <label className="block text-xs font-semibold text-[#0f172a]">
                 Subscription Plan
               </label>
-              <div className="grid grid-cols-3 gap-2">
-                {(["STARTER", "PRO", "BUSINESS"] as const).map((tier) => (
+              <div className="grid grid-cols-2 gap-2">
+                {(["STARTER", "STARTER_PLUS", "PRO", "BUSINESS"] as const).map((tier) => (
                   <button
                     key={tier}
                     type="button"
@@ -292,13 +305,13 @@ export default function AdminStoresPage() {
                         subscriptionTier: tier,
                       })
                     }
-                    className={`py-2 rounded-lg text-xs font-bold border transition cursor-pointer ${
+                    className={`py-2 px-2 rounded-lg text-xs font-bold border transition cursor-pointer ${
                       selectedStore.subscriptionTier === tier
                         ? "bg-[#2e1065] border-[#2e1065] text-white"
                         : "bg-slate-50 border-slate-200 text-slate-700 hover:border-[#2e1065]"
                     }`}
                   >
-                    {tier}
+                    {TIER_LABELS[tier]}
                   </button>
                 ))}
               </div>

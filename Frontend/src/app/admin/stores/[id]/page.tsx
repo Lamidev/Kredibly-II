@@ -3,6 +3,7 @@
 import { useEffect, useState } from "react";
 import Link from "next/link";
 import { useParams } from "next/navigation";
+import { toast } from "sonner";
 import { api } from "@/lib/api";
 import { formatCurrency } from "@/lib/utils";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
@@ -27,6 +28,8 @@ export default function AdminStoreDetailPage() {
       try {
         const res = await api.get(`/admin/stores/${params.id}`);
         setStore(res.data.data);
+      } catch {
+        toast.error("Failed to load store.");
       } finally {
         setLoading(false);
       }
@@ -196,7 +199,7 @@ export default function AdminStoreDetailPage() {
       </Card>
 
       {/* Tabs */}
-      <div className="flex items-center gap-2">
+      <div className="flex flex-wrap items-center gap-2">
         {(
           [
             { key: "orders", label: `Orders (${store.orders.length})` },
