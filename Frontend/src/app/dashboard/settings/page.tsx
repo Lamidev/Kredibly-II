@@ -73,7 +73,7 @@ const EMPTY_FORM: SettingsFormState = {
   logoUrl: "",
   bannerUrl: "",
   themeColor: "#2e1065",
-  passFeeToCustomer: false,
+  passFeeToCustomer: true,
   allowSearchIndexing: true,
 };
 
@@ -116,7 +116,7 @@ export default function StoreSettingsPage() {
           logoUrl: s.logoUrl || "",
           bannerUrl: s.bannerUrl || "",
           themeColor: s.themeColor || "#2e1065",
-          passFeeToCustomer: Boolean(s.passFeeToCustomer),
+          passFeeToCustomer: s.passFeeToCustomer !== false,
           allowSearchIndexing: s.allowSearchIndexing !== false,
         };
         setSubscriptionTier(s.subscriptionTier || "STARTER");
@@ -761,15 +761,15 @@ export default function StoreSettingsPage() {
                 );
               })()}
 
-              {/* Only shown for Pro / Business plans */}
-              {isPaidPlan && (
+              {/* Paid plans can toggle buyer fee pass-through (auto-enabled by default) */}
+              {isPaidPlan ? (
                 <div className="flex items-center justify-between p-4 rounded-2xl bg-slate-50 border border-slate-200 gap-4">
                   <div>
                     <p className="text-xs font-bold text-[#0f172a]">
-                      Pass Payment Processing Fee to Buyer
+                      Pass Paystack Processing Fee to Buyer (Recommended)
                     </p>
                     <p className="text-[11px] text-slate-500 mt-0.5">
-                      When enabled, checkout adds a 1.5% Payment Processing fee (capped at ₦2,000) so you receive 100% of your product price.
+                      Enabled by default so you keep 100% of your product &amp; delivery prices intact on every order. Uncheck only if you want to absorb Paystack&apos;s 1.5% + ₦100 fee (capped at ₦2,000) yourself.
                     </p>
                   </div>
                   <input
@@ -780,6 +780,15 @@ export default function StoreSettingsPage() {
                     }
                     className="w-4 h-4 accent-[#2e1065] cursor-pointer shrink-0"
                   />
+                </div>
+              ) : (
+                <div className="p-4 rounded-2xl bg-[#f5f3ff] border border-[#2e1065]/15">
+                  <p className="text-xs font-bold text-[#2e1065]">
+                    Checkout Processing Fee Covered by Shoppers
+                  </p>
+                  <p className="text-[11px] text-slate-600 mt-0.5">
+                    On Starter (Free), shoppers cover the Paystack checkout fee automatically and Kredibly only takes 1.5% per order. Upgrade to Starter Plus (₦5,000/mo) for 0% Kredibly commission and full control over fee settings.
+                  </p>
                 </div>
               )}
 

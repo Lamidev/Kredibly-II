@@ -246,11 +246,13 @@ export default function WalletPage() {
   const parsedWithdrawAmount = parseWithdrawInput(withdrawAmount);
   const instantTransferFee =
     parsedWithdrawAmount >= 1000
-      ? parsedWithdrawAmount < 5000
-        ? 20
-        : parsedWithdrawAmount <= 50000
+      ? parsedWithdrawAmount <= 5010
+        ? 10
+        : parsedWithdrawAmount < 10025
         ? 25
-        : 50
+        : parsedWithdrawAmount <= 50075
+        ? 75
+        : 100
       : 0;
   const netWithdrawReceive = Math.max(
     0,
@@ -446,7 +448,7 @@ export default function WalletPage() {
                   )}
                 </div>
                 <p className="text-[10.5px] sm:text-[11px] text-slate-500">
-                  Min. withdrawal ₦1,000. New sales clear next business day (11:00 AM WAT).
+                  Min. withdrawal ₦1,000. New sales clear next business day (8:00 AM WAT).
                 </p>
               </CardContent>
             </Card>
@@ -763,7 +765,7 @@ export default function WalletPage() {
               <span>{hasBankDetails ? "Change Bank Account" : "Link Payout Bank Account"}</span>
             </DialogTitle>
             <DialogDescription>
-              Verify your Nigerian bank account via Nomba before saving.
+              Verify your Nigerian bank account before saving.
             </DialogDescription>
           </DialogHeader>
 
@@ -992,7 +994,7 @@ export default function WalletPage() {
                   </span>
                 </div>
                 <p className="text-[10.5px] text-slate-500 pt-0.5">
-                  Standard bank transfer fee applies to both instant withdrawals and 8:00 AM WAT Auto T+1 settlements.
+                  Standard bank transfer fee + CBN stamp duty (₦10k+) applies once per payout — both instant withdrawals and 8:00 AM WAT Auto T+1 settlements.
                 </p>
               </div>
             )}

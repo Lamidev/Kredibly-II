@@ -347,6 +347,18 @@ export class PaystackService {
         );
       }
 
+      const transferStatus = String(transferRes.data?.data?.status || "").toLowerCase();
+      if (transferStatus === "otp") {
+        throw new Error(
+          "Paystack paused this transfer for OTP confirmation. Disable Transfer OTP in Paystack Preferences."
+        );
+      }
+      if (transferStatus === "failed" || transferStatus === "abandoned" || transferStatus === "reversed") {
+        throw new Error(
+          `Paystack transfer ${transferStatus}: ${transferRes.data?.message || "please try again"}`
+        );
+      }
+
       return transferRes.data;
     } catch (err: any) {
       console.error(

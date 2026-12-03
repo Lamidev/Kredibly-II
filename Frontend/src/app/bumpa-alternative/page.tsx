@@ -55,7 +55,7 @@ export default function BumpaAlternativePage() {
       comparisonRows={[
         {
           feature: "Free Starter tier",
-          kredibly: "₦0/month for up to 10 products (2.5% fee)",
+          kredibly: "₦0/month for up to 10 products (1.5% fee, buyers cover Paystack)",
           other: "Often limited trials or feature-locked",
         },
         {
@@ -70,7 +70,7 @@ export default function BumpaAlternativePage() {
         },
         {
           feature: "Payment & payouts",
-          kredibly: "Direct Naira checkout & payouts via Nomba",
+          kredibly: "Direct Naira checkout & payouts via Paystack",
           other: "Varies by integration",
         },
       ]}
@@ -96,7 +96,7 @@ export default function BumpaAlternativePage() {
         {
           question: "How much are Kredibly's pricing plans in Naira?",
           answer:
-            "Starter is ₦0/month (up to 10 products, 2.5% fee). Starter Plus is ₦5,000/month (50 products, 0% commission). Deluxe Pro is ₦10,000/month (200 products, 0% commission, custom domain). Ultimate Scale is ₦20,000/month (1,000+ products, 0% commission).",
+            "Starter is ₦0/month (up to 10 products, 1.5% Kredibly fee with buyers covering Paystack). Starter Plus is ₦5,000/month (50 products, 0% commission — keep 100%). Deluxe Pro is ₦10,000/month (200 products, 0% commission). Ultimate Scale is ₦20,000/month (1,000+ products, 0% commission, free .com.ng domain on annual).",
         },
         {
           question: "Can I start free and upgrade only when my store grows?",

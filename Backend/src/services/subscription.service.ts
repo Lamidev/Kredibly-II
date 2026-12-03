@@ -24,12 +24,12 @@ export const DEFAULT_PLANS: Array<{
   {
     tier: "STARTER",
     name: "Starter (Free)",
-    tagline: "Test the waters — up to 10 products with 2.5% transaction fee.",
+    tagline: "Launch free — up to 10 products. Only 1.5% when you sell.",
     monthlyPrice: 0,
     annualPrice: 0,
     maxProducts: 10,
     maxImagesPerProduct: 2,
-    platformFeePercent: 2.5,
+    platformFeePercent: 1.5,
     allowPassFee: false,
     allowPromoCodes: false,
     allowOfferBanner: false,
@@ -98,6 +98,21 @@ export class SubscriptionService {
       await prisma.subscriptionPlan.createMany({
         data: missing,
         skipDuplicates: true,
+      });
+    }
+    const existingStarter = existing.find((p) => p.tier === "STARTER");
+    if (
+      existingStarter &&
+      Number(existingStarter.platformFeePercent) === 2.5 &&
+      (existingStarter.tagline || "").includes("2.5%")
+    ) {
+      const starterDefault = DEFAULT_PLANS.find((p) => p.tier === "STARTER")!;
+      await prisma.subscriptionPlan.update({
+        where: { tier: "STARTER" },
+        data: {
+          platformFeePercent: starterDefault.platformFeePercent,
+          tagline: starterDefault.tagline,
+        },
       });
     }
     const all = await prisma.subscriptionPlan.findMany();
@@ -701,7 +716,6 @@ export class SubscriptionService {
           subscriptionTier: tier,
           subscriptionEnd: periodEnd,
           lastRenewalReminderAt: null,
-          ...(tier === "STARTER" ? { passFeeToCustomer: false } : {}),
         },
       });
 
@@ -752,7 +766,6 @@ export class SubscriptionService {
         data: {
           subscriptionTier: "STARTER",
           subscriptionEnd: null,
-          passFeeToCustomer: false,
         },
       });
       PushService.sendStorePush(st.id, {

@@ -357,9 +357,11 @@ export default function MerchantBillingPage() {
             `Up to ${plan.maxProducts >= 2000 ? "1,000+" : plan.maxProducts} products`,
             `Up to ${plan.maxImagesPerProduct} images per product`,
             plan.platformFeePercent === 0
-              ? "0% Kredibly commission"
-              : `${plan.platformFeePercent}% transaction fee`,
-            ...(plan.allowPassFee ? ["Pass payment fee to buyer"] : []),
+              ? "0% Kredibly commission (keep 100%)"
+              : `${plan.platformFeePercent}% Kredibly fee (buyers cover Paystack)`,
+            ...(plan.allowPassFee
+              ? ["Buyers cover Paystack fee (toggleable)"]
+              : ["Buyers cover Paystack checkout fee"]),
             ...(plan.allowPromoCodes ? ["Discount & promo codes"] : []),
             ...(plan.allowOfferBanner ? ["Exclusive storefront banner"] : []),
             ...(plan.allowCustomDomain ? ["Free .com.ng domain (annual)"] : []),
