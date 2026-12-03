@@ -27,8 +27,17 @@ interface AdminTransaction {
   };
 }
 
+interface PayoutReconciliation {
+  paystackBalance: number | null;
+  totalMerchantAvailable: number;
+  totalMerchantPending: number;
+  totalOwedToMerchants: number;
+  safePlatformBuffer: number | null;
+}
+
 export default function AdminPayoutsPage() {
   const [txs, setTxs] = useState<AdminTransaction[]>([]);
+  const [reconciliation, setReconciliation] = useState<PayoutReconciliation | null>(null);
   const [loading, setLoading] = useState(true);
   const [typeFilter, setTypeFilter] = useState("ALL");
 
@@ -37,6 +46,7 @@ export default function AdminPayoutsPage() {
     try {
       const res = await api.get(`/admin/payouts?type=${typeFilter}`);
       setTxs(res.data.data || []);
+      setReconciliation(res.data.reconciliation || null);
     } finally {
       setLoading(false);
     }
@@ -54,7 +64,7 @@ export default function AdminPayoutsPage() {
             Payouts &amp; Financial Ledger
           </h1>
           <p className="text-xs sm:text-sm text-slate-500 mt-0.5">
-            Track platform sales, fee deductions, and merchant bank withdrawals.
+            Track Paystack balance vs. merchant wallet liability and bank withdrawals.
           </p>
         </div>
         <Button variant="outline" size="sm" onClick={fetchPayouts}>
@@ -62,6 +72,68 @@ export default function AdminPayoutsPage() {
           <span>Refresh</span>
         </Button>
       </div>
+
+      {reconciliation && (
+        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3.5">
+          <Card className="p-4 space-y-1 bg-white">
+            <p className="text-[10.5px] font-bold uppercase tracking-wider text-slate-500">
+              Live Paystack Balance
+            </p>
+            <p className="font-mono text-xl font-extrabold text-[#0f172a]">
+              {reconciliation.paystackBalance !== null
+                ? formatCurrency(reconciliation.paystackBalance)
+                : "Unavailable"}
+            </p>
+            <p className="text-[11px] text-slate-500">Spendable NGN in Paystack</p>
+          </Card>
+
+          <Card className="p-4 space-y-1 bg-white">
+            <p className="text-[10.5px] font-bold uppercase tracking-wider text-slate-500">
+              Total Owed to Merchants
+            </p>
+            <p className="font-mono text-xl font-extrabold text-[#2e1065]">
+              {formatCurrency(reconciliation.totalOwedToMerchants)}
+            </p>
+            <p className="text-[11px] text-slate-500">
+              Available {formatCurrency(reconciliation.totalMerchantAvailable)} · Pending{" "}
+              {formatCurrency(reconciliation.totalMerchantPending)}
+            </p>
+          </Card>
+
+          <Card className="p-4 space-y-1 bg-white">
+            <p className="text-[10.5px] font-bold uppercase tracking-wider text-slate-500">
+              Safe Akinbyte Profit Buffer
+            </p>
+            <p
+              className={`font-mono text-xl font-extrabold ${
+                reconciliation.safePlatformBuffer !== null &&
+                reconciliation.safePlatformBuffer < 0
+                  ? "text-rose-600"
+                  : "text-emerald-700"
+              }`}
+            >
+              {reconciliation.safePlatformBuffer !== null
+                ? formatCurrency(reconciliation.safePlatformBuffer)
+                : "—"}
+            </p>
+            <p className="text-[11px] text-slate-500">
+              Paystack balance minus owed funds
+            </p>
+          </Card>
+
+          <Card className="p-4 space-y-1 bg-white">
+            <p className="text-[10.5px] font-bold uppercase tracking-wider text-slate-500">
+              Pending Settlement (T+1)
+            </p>
+            <p className="font-mono text-xl font-extrabold text-amber-700">
+              {formatCurrency(reconciliation.totalMerchantPending)}
+            </p>
+            <p className="text-[11px] text-slate-500">
+              Clears at 8:00 AM WAT batch
+            </p>
+          </Card>
+        </div>
+      )}
 
       <div className="flex items-center gap-1.5 flex-wrap">
         {["ALL", "SALE", "WITHDRAWAL", "REFUND"].map((t) => (

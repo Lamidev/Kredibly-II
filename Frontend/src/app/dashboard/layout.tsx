@@ -3,13 +3,14 @@
 import { useEffect, useRef, useState } from "react";
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
-import { ArrowLeft, Loader2 } from "lucide-react";
+import { ArrowLeft, Bell, Loader2, X } from "lucide-react";
 import { toast } from "sonner";
 import { api } from "@/lib/api";
 import { formatCurrency } from "@/lib/utils";
 import {
   areSaleAlertsEnabled,
   playSaleChime,
+  setSaleAlertsEnabled,
   subscribeMerchantPush,
 } from "@/lib/notifications";
 import { useAuthStore } from "@/store/useAuthStore";
@@ -26,6 +27,7 @@ export default function DashboardLayout({
   const { isAuthenticated, user, initialize, updateStore } = useAuthStore();
   const [openSidebar, setOpenSidebar] = useState(false);
   const [checking, setChecking] = useState(true);
+  const [pushBannerMode, setPushBannerMode] = useState<"hidden" | "enable" | "ios_pwa">("hidden");
   const seenPaidIdsRef = useRef<Set<string> | null>(null);
 
   useEffect(() => {
@@ -47,6 +49,46 @@ export default function DashboardLayout({
         .catch(() => {});
     }
   }, [initialize, router, updateStore]);
+
+  // Show prompt banner when browser notifications haven't been activated yet
+  useEffect(() => {
+    if (checking || typeof window === "undefined") return;
+    if (localStorage.getItem("kredibly_merchant_push_banner_dismissed") === "1") return;
+    const ua = window.navigator.userAgent || "";
+    const isIos = /iPad|iPhone|iPod/.test(ua);
+    const isStandalone =
+      window.matchMedia?.("(display-mode: standalone)").matches ||
+      (window.navigator as unknown as { standalone?: boolean }).standalone === true;
+
+    if (isIos && !isStandalone) {
+      setPushBannerMode("ios_pwa");
+      return;
+    }
+
+    if ("Notification" in window && Notification.permission === "default") {
+      setPushBannerMode("enable");
+    }
+  }, [checking]);
+
+  const handleActivateAlertsFromBanner = async () => {
+    if (typeof window === "undefined" || !("Notification" in window)) return;
+    try {
+      const perm = await Notification.requestPermission();
+      if (perm === "granted") {
+        setSaleAlertsEnabled(true);
+        playSaleChime();
+        await subscribeMerchantPush();
+        api.post("/store/push-test").catch(() => {});
+        setPushBannerMode("hidden");
+        toast.success("Alerts activated! You will receive orders, payouts & plan reminders.");
+      } else if (perm === "denied") {
+        setPushBannerMode("hidden");
+        toast.error("Notifications blocked in browser settings.");
+      }
+    } catch {
+      // ignore
+    }
+  };
 
   // Poll for newly paid orders while merchant is in the dashboard (alerts auto-ON unless muted)
   useEffect(() => {
@@ -122,6 +164,44 @@ export default function DashboardLayout({
       <div className="flex flex-1 flex-col min-w-0">
         <AdminHeader setOpen={setOpenSidebar} />
         <main className="flex-1 p-4 sm:p-6 lg:p-8 max-w-6xl w-full mx-auto overflow-x-hidden">
+          {pushBannerMode !== "hidden" && (
+            <div className="mb-4 rounded-xl border border-[#2e1065]/20 bg-white px-4 py-3 flex flex-col sm:flex-row sm:items-center justify-between gap-3 shadow-2xs">
+              <div className="flex items-center gap-2.5 text-xs text-[#0f172a]">
+                <Bell className="w-4 h-4 text-[#2e1065] shrink-0" />
+                {pushBannerMode === "ios_pwa" ? (
+                  <span>
+                    Add <strong>Kredibly</strong> to your iPhone Home Screen (<strong>Share → Add to Home Screen</strong>) to receive instant order &amp; payout push alerts.
+                  </span>
+                ) : (
+                  <span>
+                    Turn on <strong>Instant Order &amp; Payout Alerts</strong> so your phone or browser notifies you immediately when a customer pays.
+                  </span>
+                )}
+              </div>
+              <div className="flex items-center gap-2 shrink-0">
+                {pushBannerMode === "enable" && (
+                  <button
+                    type="button"
+                    onClick={handleActivateAlertsFromBanner}
+                    className="px-3 py-1.5 rounded-lg bg-[#2e1065] hover:bg-[#3b0764] text-white text-xs font-semibold cursor-pointer"
+                  >
+                    Enable Alerts
+                  </button>
+                )}
+                <button
+                  type="button"
+                  onClick={() => {
+                    localStorage.setItem("kredibly_merchant_push_banner_dismissed", "1");
+                    setPushBannerMode("hidden");
+                  }}
+                  aria-label="Dismiss"
+                  className="p-1 text-slate-400 hover:text-slate-600 cursor-pointer"
+                >
+                  <X className="w-4 h-4" />
+                </button>
+              </div>
+            </div>
+          )}
           {pathname !== "/dashboard" && (
             <div className="mb-4">
               <Link

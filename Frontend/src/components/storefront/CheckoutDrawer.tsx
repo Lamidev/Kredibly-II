@@ -67,7 +67,7 @@ const NIGERIAN_STATES = [
   "Zamfara",
 ];
 
-const PROMOS_ENABLED = false;
+const PROMOS_ENABLED = true;
 
 interface CheckoutDrawerProps {
   storeSlug: string;
@@ -809,8 +809,9 @@ export function CheckoutDrawer({
                     ))}
                   </div>
 
-                  {/* Promo Code (disabled until upcoming update) */}
-                  {PROMOS_ENABLED && (
+                  {/* Promo Code (Deluxe Pro & Ultimate) */}
+                  {PROMOS_ENABLED &&
+                    (subscriptionTier === "PRO" || subscriptionTier === "BUSINESS") && (
                   <div className="pt-2 border-t border-[#f1f5f9]">
                     <div className="flex gap-2">
                       <input

@@ -111,6 +111,7 @@ export default function SuperAdminLayout({
       if (perm === "granted") {
         await subscribeAdminPush();
         setPushBannerMode("hidden");
+        api.post("/admin/push-test").catch(() => {});
         toast.success("Kredibly HQ push alerts enabled!");
       } else if (perm === "denied") {
         setPushBannerMode("hidden");
@@ -141,33 +142,59 @@ export default function SuperAdminLayout({
       />
 
       <div className="flex-1 min-w-0 flex flex-col">
-        {/* Mobile Header */}
-        <header className="lg:hidden sticky top-0 z-20 bg-white border-b border-slate-200 px-4 py-3 flex items-center justify-between">
-          <button
-            type="button"
-            onClick={() => setMobileOpen(true)}
-            className="p-2 rounded-lg text-slate-700 hover:bg-slate-100 cursor-pointer"
-          >
-            <Menu className="w-5 h-5" />
-          </button>
-          <span className="font-display text-sm font-bold text-[#0f172a]">
-            Kredibly HQ
-          </span>
-          <button
-            type="button"
-            onClick={handleEnableAdminPush}
-            aria-label={pushGranted ? "HQ Push Alerts Active" : "Enable HQ Push Alerts"}
-            className={`relative p-2 rounded-lg transition cursor-pointer ${
-              pushGranted
-                ? "text-[#2e1065] hover:bg-slate-100"
-                : "text-slate-400 hover:bg-slate-100"
-            }`}
-          >
-            {pushGranted ? <Bell className="w-4 h-4" /> : <BellOff className="w-4 h-4" />}
-            {!pushGranted && (
-              <span className="absolute top-1.5 right-1.5 w-2 h-2 rounded-full bg-amber-500 ring-2 ring-white" />
+        {/* Top Bar (Mobile + Desktop HQ Push Controls) */}
+        <header className="sticky top-0 z-20 bg-white border-b border-slate-200 px-4 sm:px-6 lg:px-8 py-3 flex items-center justify-between">
+          <div className="flex items-center gap-3">
+            <button
+              type="button"
+              onClick={() => setMobileOpen(true)}
+              className="lg:hidden p-2 -ml-1 rounded-lg text-slate-700 hover:bg-slate-100 cursor-pointer"
+            >
+              <Menu className="w-5 h-5" />
+            </button>
+            <span className="font-display text-sm font-bold text-[#0f172a]">
+              Kredibly HQ
+            </span>
+          </div>
+          <div className="flex items-center gap-2">
+            {pushGranted && (
+              <button
+                type="button"
+                onClick={async () => {
+                  try {
+                    await subscribeAdminPush();
+                    await api.post("/admin/push-test");
+                    toast.success("Test HQ push sent!");
+                  } catch {
+                    toast.error("Could not send test HQ push.");
+                  }
+                }}
+                className="hidden sm:inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg border border-slate-200 hover:border-[#2e1065] text-[11px] font-semibold text-slate-600 hover:text-[#2e1065] transition cursor-pointer"
+              >
+                <Bell className="w-3.5 h-3.5 text-[#2e1065]" />
+                <span>Test HQ Alert</span>
+              </button>
             )}
-          </button>
+            <button
+              type="button"
+              onClick={handleEnableAdminPush}
+              aria-label={pushGranted ? "HQ Push Alerts Active" : "Enable HQ Push Alerts"}
+              title={pushGranted ? "HQ Push Alerts Active (tap to pause)" : "Enable HQ Push Alerts"}
+              className={`relative inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg transition cursor-pointer text-xs font-semibold ${
+                pushGranted
+                  ? "text-[#2e1065] bg-[#f5f3ff] hover:bg-[#ede9fe]"
+                  : "text-slate-500 bg-slate-100 hover:bg-slate-200"
+              }`}
+            >
+              {pushGranted ? <Bell className="w-4 h-4" /> : <BellOff className="w-4 h-4" />}
+              <span className="hidden sm:inline">
+                {pushGranted ? "HQ Alerts ON" : "Enable Alerts"}
+              </span>
+              {!pushGranted && (
+                <span className="absolute top-1 right-1 w-2 h-2 rounded-full bg-amber-500 ring-2 ring-white" />
+              )}
+            </button>
+          </div>
         </header>
 
         <main className="flex-1 p-4 sm:p-6 lg:p-8 max-w-7xl w-full mx-auto space-y-5">

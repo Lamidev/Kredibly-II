@@ -12,6 +12,7 @@ import {
   BadgeCheck,
   Users,
   Truck,
+  Tag,
   Wallet,
   CreditCard,
   Settings,
@@ -58,9 +59,15 @@ const MENU_ITEMS = [
   },
   {
     id: "delivery",
-    label: "Delivery & Promos",
+    label: "Delivery",
     path: "/dashboard/delivery",
     icon: Truck,
+  },
+  {
+    id: "promos",
+    label: "Promos & Offers",
+    path: "/dashboard/promos",
+    icon: Tag,
   },
   {
     id: "wallet",
