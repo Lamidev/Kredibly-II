@@ -199,7 +199,7 @@ export default function WalletPage() {
     setBankError("");
 
     try {
-      await api.put("/wallet/bank-details", {
+      const res = await api.put("/wallet/bank-details", {
         bankName: selectedBank.name,
         bankCode: selectedBank.code,
         accountNumber: accountNumber.trim(),
@@ -207,15 +207,16 @@ export default function WalletPage() {
         ...(hasBankDetails ? { otp: bankOtp.trim() } : {}),
       });
 
+      const lockApplied = Boolean(res.data?.data?.lockApplied);
       await fetchWallet();
       setBankModalOpen(false);
       setBankOtp("");
       setOtpSent(false);
       setOtpMessage("");
       toast.success(
-        hasBankDetails
-          ? "Bank updated (24h security lock)."
-          : "Bank account saved!"
+        lockApplied
+          ? "Bank updated (24h review lock)."
+          : "Bank account updated!"
       );
     } catch (err: any) {
       const msg = err.response?.data?.message || "Failed to save bank details";
@@ -411,14 +412,14 @@ export default function WalletPage() {
                   24-Hour Security Withdrawal Lock Active
                 </p>
                 <p className="text-amber-800 leading-relaxed">
-                  Because your payout bank account was recently changed, withdrawals are temporarily paused until{" "}
+                  Because your payout bank was changed to an account with a different name from your profile, withdrawals are temporarily paused until{" "}
                   <strong>
                     {lockedUntilDate.toLocaleString("en-NG", {
                       dateStyle: "medium",
                       timeStyle: "short",
                     })}
                   </strong>{" "}
-                  to protect your funds against unauthorized transfers.
+                  to protect your funds. Need urgent access? Reach out to support.
                 </p>
               </div>
             </div>
@@ -832,7 +833,7 @@ export default function WalletPage() {
             {hasBankDetails && resolvedAccountName && (
               <div className="p-3.5 rounded-xl bg-amber-50 border border-amber-200 space-y-3">
                 <div className="text-[11.5px] text-amber-900 leading-relaxed">
-                  <strong>Security Check:</strong> Changing your payout bank account requires an email confirmation code and triggers a <strong>24-hour withdrawal lock</strong>.
+                  <strong>Security Check:</strong> Changing your payout bank requires an email confirmation code. Accounts in your own name stay unlocked immediately; a different name triggers a <strong>24h security hold</strong>.
                 </div>
 
                 {!otpSent ? (
@@ -895,7 +896,7 @@ export default function WalletPage() {
               ) : (
                 <span>
                   {hasBankDetails
-                    ? "Confirm Bank Change (24h Lock)"
+                    ? "Confirm Bank Change"
                     : "Save Verified Bank Details"}
                 </span>
               )}
