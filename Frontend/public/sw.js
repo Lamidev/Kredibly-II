@@ -24,8 +24,8 @@ self.addEventListener("push", (event) => {
   event.waitUntil(
     self.registration.showNotification(data.title, {
       body: data.body,
-      icon: "/kredibly-k-icon.png",
-      badge: "/kredibly-k-icon.png",
+      icon: "/kredibly-k-icon.png?v=2",
+      badge: "/kredibly-k-icon.png?v=2",
       data: { url: data.url || "/dashboard/orders" },
     })
   );

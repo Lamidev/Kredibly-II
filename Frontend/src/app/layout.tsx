@@ -54,7 +54,7 @@ export const metadata: Metadata = {
     ],
     shortcut: [{ url: "/favicon.ico?v=2" }],
   },
-  manifest: "/site.webmanifest",
+  manifest: "/site.webmanifest?v=2",
   openGraph: {
     title: "Kredibly — The E-Commerce Storefront Builder",
     description:
