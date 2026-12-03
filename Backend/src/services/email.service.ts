@@ -660,9 +660,20 @@ export class EmailService {
     storeName: string;
     bankName: string;
     accountNumber: string;
-    lockedUntil: Date;
+    lockedUntil?: Date | null;
   }) {
     const maskedAcc = data.accountNumber.replace(/^(\d{2})\d{4}(\d{4})$/, "$1****$2");
+    const lockHtml = data.lockedUntil
+      ? `<p style="font-size: 13.5px; color: #b45309;">
+          Because the new account name differs from your store profile, withdrawals are temporarily held for 24 hours until <strong>${data.lockedUntil.toUTCString()}</strong>.
+        </p>`
+      : `<p style="font-size: 13.5px; color: #059669;">
+          The new account matched your verified profile, so your payouts remain active immediately.
+        </p>`;
+    const lockText = data.lockedUntil
+      ? `Because the new account name differs from your store profile, withdrawals are paused for 24 hours until ${data.lockedUntil.toUTCString()}.`
+      : `The new account matched your verified profile, so your payouts remain active immediately.`;
+
     const html = `
       <div style="font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif; max-width: 600px; margin: 0 auto; padding: 24px; color: #1e293b;">
         <h2 style="color: #0f172a; margin-top: 0; font-size: 20px; font-weight: 700;">Payout Bank Account Updated</h2>
@@ -672,16 +683,14 @@ export class EmailService {
           <p style="margin: 0 0 6px 0;"><strong>Bank:</strong> ${data.bankName}</p>
           <p style="margin: 0;"><strong>Account Number:</strong> ${maskedAcc}</p>
         </div>
-        <p style="font-size: 13.5px; color: #b45309;">
-          For fraud protection, withdrawals are temporarily locked for 24 hours until <strong>${data.lockedUntil.toUTCString()}</strong>.
-        </p>
+        ${lockHtml}
         <p style="font-size: 12.5px; color: #64748b;">
           If you did not authorize this change, contact Kredibly support immediately at ${ENV.ADMIN_EMAIL}.
         </p>
       </div>
     `;
 
-    const text = `Hi ${data.fullName},\n\nYour payout bank account for ${data.storeName} was updated to ${data.bankName} (${maskedAcc}).\n\nFor security, withdrawals are paused for 24 hours until ${data.lockedUntil.toUTCString()}.\n\nIf you did not authorize this change, contact ${ENV.ADMIN_EMAIL} immediately.`;
+    const text = `Hi ${data.fullName},\n\nYour payout bank account for ${data.storeName} was updated to ${data.bankName} (${maskedAcc}).\n\n${lockText}\n\nIf you did not authorize this change, contact ${ENV.ADMIN_EMAIL} immediately.`;
 
     return this.send({
       to: data.to,

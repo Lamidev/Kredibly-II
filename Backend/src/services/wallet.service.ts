@@ -179,6 +179,36 @@ export class WalletService {
       existingStore.accountNumber && existingStore.bankCode !== data.bankCode
     );
 
+    const tokenizeName = (raw?: string | null): string[] => {
+      if (!raw) return [];
+      const honorifics = new Set(["mr", "mrs", "miss", "ms", "dr", "alh", "chief", "engr", "ltd", "limited", "plc"]);
+      return Array.from(
+        new Set(
+          raw
+            .toLowerCase()
+            .split(/[^a-z0-9]+/)
+            .filter((w) => w.length >= 2 && !honorifics.has(w))
+        )
+      );
+    };
+
+    const matchesReferenceName = (candidate: string, refs: Array<string | null | undefined>): boolean => {
+      const candidateTokens = tokenizeName(candidate);
+      if (candidateTokens.length === 0) return false;
+      const candidateSet = new Set(candidateTokens);
+
+      return refs.some((ref) => {
+        const refTokens = tokenizeName(ref);
+        if (refTokens.length === 0) return false;
+        let overlap = 0;
+        for (const t of refTokens) {
+          if (candidateSet.has(t)) overlap++;
+        }
+        const requiredOverlap = Math.min(2, candidateTokens.length, refTokens.length);
+        return overlap >= requiredOverlap && requiredOverlap >= 2;
+      });
+    };
+
     let lockedUntil: Date | undefined;
 
     if (isChangingExistingBank) {
@@ -206,7 +236,15 @@ export class WalletService {
         );
       }
 
-      lockedUntil = new Date(Date.now() + 24 * 60 * 60 * 1000); // 24-hour fraud lock
+      const nameMatchesProfile = matchesReferenceName(data.accountName, [
+        existingStore.accountName,
+        existingStore.kycVerifiedName,
+        existingStore.owner?.fullName,
+      ]);
+
+      if (!nameMatchesProfile) {
+        lockedUntil = new Date(Date.now() + 24 * 60 * 60 * 1000); // 24-hour protection on mismatched bank names
+      }
     }
 
     const updatedStore = await prisma.store.update({
@@ -235,18 +273,29 @@ export class WalletService {
       },
     });
 
-    if (lockedUntil && existingStore.owner) {
+    if (isChangingExistingBank && existingStore.owner) {
       EmailService.sendBankChangedAlertEmail({
         to: existingStore.owner.email,
         fullName: existingStore.owner.fullName,
         storeName: existingStore.name,
         bankName: data.bankName,
         accountNumber: data.accountNumber,
-        lockedUntil,
+        lockedUntil: lockedUntil ?? null,
       }).catch((err) => console.error("Bank changed alert email failed:", err));
     }
 
-    return updatedStore;
+    if (lockedUntil) {
+      PushService.sendAdminPush({
+        title: "Bank Changed (Name Mismatch)",
+        body: `${existingStore.name} switched bank to ${data.accountName} (${data.bankName}). 24h lock applied.`,
+        url: `/admin/stores/${existingStore.id}`,
+      }).catch(() => {});
+    }
+
+    return {
+      ...updatedStore,
+      lockApplied: Boolean(lockedUntil),
+    };
   }
 
   /**
