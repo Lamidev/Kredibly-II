@@ -13,7 +13,7 @@ export const viewport: Viewport = {
 export const metadata: Metadata = {
   metadataBase: new URL(process.env.NEXT_PUBLIC_APP_URL || "https://usekredibly.com"),
   alternates: {
-    canonical: "https://usekredibly.com",
+    canonical: "./",
   },
   appleWebApp: {
     capable: true,
@@ -22,7 +22,7 @@ export const metadata: Metadata = {
   },
   title: "Kredibly — Build Your Official Online Store in 2 Minutes",
   description:
-    "The simple online store builder for social media sellers in Nigeria. Add your goods, share your link on WhatsApp, Instagram, or TikTok, and let customers place orders and pay online.",
+    "Create a free online store in 2 minutes. Share your link on WhatsApp, Instagram & TikTok, accept Paystack payments, and get paid straight to your bank.",
   keywords: [
     "online store builder Nigeria",
     "sell on WhatsApp",
@@ -56,9 +56,9 @@ export const metadata: Metadata = {
   },
   manifest: "/site.webmanifest?v=2",
   openGraph: {
-    title: "Kredibly — The E-Commerce Storefront Builder",
+    title: "Kredibly — Build Your Official Online Store in 2 Minutes",
     description:
-      "Turn your social media into your online shop. Add products, accept payments online, and sell without friction.",
+      "Create a free online store in 2 minutes. Sell on WhatsApp, Instagram & TikTok, accept Paystack payments, and get paid straight to your bank.",
     url: "https://usekredibly.com",
     siteName: "Kredibly",
     images: [
@@ -74,9 +74,9 @@ export const metadata: Metadata = {
   },
   twitter: {
     card: "summary_large_image",
-    title: "Kredibly — Turn your social media into your online shop",
+    title: "Kredibly — Build Your Official Online Store in 2 Minutes",
     description:
-      "Create your free online store in 2 minutes. Add products and start selling on WhatsApp and Instagram.",
+      "Create a free online store in 2 minutes. Sell on WhatsApp, Instagram & TikTok, accept Paystack payments, and get paid straight to your bank.",
     images: ["/krediblyoriginal.jpeg?v=2"],
   },
 };
@@ -89,13 +89,21 @@ export default function RootLayout({
   const jsonLd = [
     {
       "@context": "https://schema.org",
+      "@type": "WebSite",
+      name: "Kredibly",
+      url: "https://usekredibly.com",
+      description:
+        "Create a free online store in 2 minutes. Share your link on WhatsApp, Instagram & TikTok, accept Paystack payments, and get paid straight to your bank.",
+    },
+    {
+      "@context": "https://schema.org",
       "@type": "SoftwareApplication",
       name: "Kredibly",
       applicationCategory: "BusinessApplication",
       operatingSystem: "Web, iOS, Android",
       url: "https://usekredibly.com",
       description:
-        "The simple online store builder for social media sellers in Nigeria. Add products, share your store link on WhatsApp and Instagram, and accept direct payments.",
+        "Create a free online store in 2 minutes. Share your link on WhatsApp, Instagram & TikTok, accept Paystack payments, and get paid straight to your bank.",
       offers: {
         "@type": "Offer",
         price: "0",
