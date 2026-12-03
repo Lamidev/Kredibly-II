@@ -204,7 +204,7 @@ export default function StoreSettingsPage() {
       const url = res.data.urls?.[0];
       if (url) {
         setForm((prev) => ({ ...prev, bannerUrl: url }));
-        toast.success("Cover banner uploaded! Click Save Changes to apply.");
+        toast.success("Banner uploaded. Save to apply.");
       }
     } catch {
       toast.error("Failed to upload cover banner.");
@@ -228,7 +228,7 @@ export default function StoreSettingsPage() {
       const url = res.data.urls?.[0];
       if (url) {
         setForm((prev) => ({ ...prev, logoUrl: url }));
-        toast.success("Logo uploaded! Click Save Changes to apply.");
+        toast.success("Logo uploaded. Save to apply.");
       }
     } catch {
       toast.error("Failed to upload store logo.");
@@ -245,6 +245,38 @@ export default function StoreSettingsPage() {
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!hasChanges) return;
+
+    const cleanName = form.name.trim();
+    const waDigits = form.whatsappNumber.replace(/\D/g, "");
+    const phoneDigits = form.contactPhone.replace(/\D/g, "");
+    const cleanEmail = form.contactEmail.trim();
+
+    if (cleanName.length < 2) {
+      toast.error("Store name must be at least 2 characters.");
+      return;
+    }
+    if (
+      !/^\+?[0-9\s()-]{10,20}$/.test(form.whatsappNumber.trim()) ||
+      waDigits.length < 10 ||
+      waDigits.length > 15
+    ) {
+      toast.error("Enter a valid WhatsApp number (10–15 digits).");
+      return;
+    }
+    if (
+      form.contactPhone.trim() &&
+      (!/^\+?[0-9\s()-]{10,20}$/.test(form.contactPhone.trim()) ||
+        phoneDigits.length < 10 ||
+        phoneDigits.length > 15)
+    ) {
+      toast.error("Enter a valid contact phone number (10–15 digits).");
+      return;
+    }
+    if (cleanEmail && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(cleanEmail)) {
+      toast.error("Enter a valid support email address.");
+      return;
+    }
+
     setSaving(true);
 
     try {
@@ -305,7 +337,7 @@ export default function StoreSettingsPage() {
       ) {
         trackEvent("google_visibility_ready", { store_slug: saved.slug });
       }
-      toast.success("Store settings saved successfully!");
+      toast.success("Settings saved!");
     } catch (err: any) {
       toast.error(err.response?.data?.message || "Failed to save settings.");
     } finally {

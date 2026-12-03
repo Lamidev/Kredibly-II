@@ -80,7 +80,7 @@ export default function DashboardLayout({
         await subscribeMerchantPush();
         api.post("/store/push-test").catch(() => {});
         setPushBannerMode("hidden");
-        toast.success("Alerts activated! You will receive orders, payouts & plan reminders.");
+        toast.success("Alerts enabled!");
       } else if (perm === "denied") {
         setPushBannerMode("hidden");
         toast.error("Notifications blocked in browser settings.");

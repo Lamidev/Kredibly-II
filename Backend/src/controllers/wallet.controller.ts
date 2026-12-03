@@ -1,5 +1,28 @@
 import { Request, Response, NextFunction } from "express";
+import { z } from "zod";
 import { WalletService } from "../services/wallet.service";
+import { bankDetailsSchema } from "../validators/auth.validator";
+
+const verifyBankSchema = z.object({
+  bankCode: z.string().trim().regex(/^\d{3,6}$/, "Valid bank code is required"),
+  accountNumber: z.string().trim().regex(/^\d{10}$/, "Account number must be 10 digits"),
+});
+
+const withdrawAmountSchema = z.object({
+  amount: z.coerce
+    .number()
+    .finite("Enter a valid withdrawal amount")
+    .min(1000, "Minimum withdrawal amount is ₦1,000"),
+});
+
+const withdrawExecuteSchema = withdrawAmountSchema.extend({
+  otp: z.string().trim().regex(/^\d{6}$/, "Enter the 6-digit confirmation code"),
+});
+
+const kycSchema = z.object({
+  idType: z.enum(["NIN", "BVN"]),
+  idNumber: z.string().trim().regex(/^\d{11}$/, "Enter a valid 11-digit NIN or BVN"),
+});
 
 export class WalletController {
   static async getWallet(req: Request, res: Response, next: NextFunction) {
@@ -18,7 +41,7 @@ export class WalletController {
 
   static async verifyBank(req: Request, res: Response, next: NextFunction) {
     try {
-      const { bankCode, accountNumber } = req.body;
+      const { bankCode, accountNumber } = verifyBankSchema.parse(req.body);
       const data = await WalletService.verifyBankAccount(bankCode, accountNumber);
 
       return res.status(200).json({
@@ -49,7 +72,8 @@ export class WalletController {
   static async updateBankDetails(req: Request, res: Response, next: NextFunction) {
     try {
       const storeId = req.storeId!;
-      const { bankName, bankCode, accountNumber, accountName, otp } = req.body;
+      const { bankName, bankCode, accountNumber, accountName, otp } =
+        bankDetailsSchema.parse(req.body);
 
       const data = await WalletService.updateBankDetails(storeId, {
         bankName,
@@ -72,7 +96,7 @@ export class WalletController {
   static async requestWithdrawalOtp(req: Request, res: Response, next: NextFunction) {
     try {
       const storeId = req.storeId!;
-      const amount = Number(req.body.amount);
+      const { amount } = withdrawAmountSchema.parse(req.body);
       const data = await WalletService.requestWithdrawalOtp(storeId, amount);
 
       return res.status(200).json({
@@ -88,8 +112,7 @@ export class WalletController {
   static async withdraw(req: Request, res: Response, next: NextFunction) {
     try {
       const storeId = req.storeId!;
-      const amount = Number(req.body.amount);
-      const otp = typeof req.body.otp === "string" ? req.body.otp : undefined;
+      const { amount, otp } = withdrawExecuteSchema.parse(req.body);
 
       const result = await WalletService.withdrawFunds(storeId, amount, otp);
 
@@ -105,8 +128,7 @@ export class WalletController {
   static async submitKyc(req: Request, res: Response, next: NextFunction) {
     try {
       const storeId = req.storeId!;
-      const idType = req.body.idType === "BVN" ? "BVN" : "NIN";
-      const idNumber = String(req.body.idNumber || "").trim();
+      const { idType, idNumber } = kycSchema.parse(req.body);
 
       const data = await WalletService.submitKycVerification(storeId, idType, idNumber);
 

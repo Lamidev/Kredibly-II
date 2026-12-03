@@ -593,26 +593,31 @@ export default function DeliverySettingsPage() {
             )}
 
             {/* Live Buyer Fee Simulator */}
-            <div className="p-4 rounded-2xl bg-[#fafaf8] border border-slate-200 space-y-2.5">
+            <div className="p-4 rounded-2xl bg-[#fafaf8] border border-slate-200 space-y-3">
               <p className="text-[11px] font-bold uppercase tracking-wider text-slate-500">
                 Check What Your Buyer Will Pay
               </p>
-              <div className="flex flex-wrap items-center gap-2 text-xs text-[#0f172a]">
-                <span>If a shopper in</span>
-                <select
-                  value={testState}
-                  onChange={(e) => setTestState(e.target.value)}
-                  className="px-2.5 py-1.5 rounded-lg bg-white border border-slate-200 font-semibold"
-                >
-                  {NIGERIAN_STATES.map((st) => (
-                    <option key={st} value={st}>
-                      {st}
-                    </option>
-                  ))}
-                </select>
-                <span>buys</span>
-                <div className="inline-flex items-center">
-                  <span className="mr-1 font-semibold">₦</span>
+              <div className="grid grid-cols-1 sm:grid-cols-3 gap-2.5 items-end text-xs text-[#0f172a]">
+                <div>
+                  <label className="block text-[11px] font-semibold text-slate-500 mb-1">
+                    Buyer State
+                  </label>
+                  <select
+                    value={testState}
+                    onChange={(e) => setTestState(e.target.value)}
+                    className="w-full px-3 py-2 rounded-xl bg-white border border-slate-200 font-semibold"
+                  >
+                    {NIGERIAN_STATES.map((st) => (
+                      <option key={st} value={st}>
+                        {st}
+                      </option>
+                    ))}
+                  </select>
+                </div>
+                <div>
+                  <label className="block text-[11px] font-semibold text-slate-500 mb-1">
+                    Order Total (₦)
+                  </label>
                   <input
                     type="text"
                     inputMode="numeric"
@@ -620,13 +625,17 @@ export default function DeliverySettingsPage() {
                     onChange={(e) =>
                       setTestSubtotal(formatNumberInput(e.target.value))
                     }
-                    className="w-24 px-2.5 py-1.5 rounded-lg bg-white border border-slate-200 font-mono font-semibold"
+                    className="w-full px-3 py-2 rounded-xl bg-white border border-slate-200 font-mono font-semibold"
                   />
                 </div>
-                <span>→ Delivery Fee =</span>
-                <span className="px-2.5 py-1 rounded-lg bg-[#2e1065] text-white font-mono font-bold">
-                  {simulatedFee === 0 ? "FREE (₦0)" : formatCurrency(simulatedFee)}
-                </span>
+                <div className="flex items-center justify-between sm:justify-center gap-2 px-3 py-2 rounded-xl bg-[#2e1065] text-white font-mono font-bold">
+                  <span className="text-[11px] font-sans font-medium opacity-85">
+                    Delivery:
+                  </span>
+                  <span>
+                    {simulatedFee === 0 ? "FREE (₦0)" : formatCurrency(simulatedFee)}
+                  </span>
+                </div>
               </div>
             </div>
 

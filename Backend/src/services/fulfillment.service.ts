@@ -74,6 +74,20 @@ export class FulfillmentService {
       return order;
     }
 
+    if (order.orderStatus === "DELIVERED") {
+      throw new AppError(
+        "Delivered orders are finalized and cannot be reverted.",
+        400
+      );
+    }
+
+    if (order.orderStatus === "CANCELLED") {
+      throw new AppError(
+        "Cancelled orders are finalized and cannot be restored.",
+        400
+      );
+    }
+
     const updated = await prisma.$transaction(async (tx) => {
       if (newStatus === "CANCELLED") {
         // Atomically claim cancellation so double-clicks cannot restore stock twice

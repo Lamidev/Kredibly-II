@@ -9,6 +9,7 @@ import { AppError } from "../middleware/errorHandler";
 import { createRateLimiter } from "../middleware/rateLimit";
 import { EmailService } from "../services/email.service";
 import { isDisposableEmail } from "../utils/disposableEmail";
+import { phoneNumberSchema } from "../validators/common";
 
 const router = Router();
 
@@ -100,7 +101,7 @@ router.post(
         .object({
           fullName: z.string().trim().min(2, "Full name is required"),
           email: z.string().trim().email("Enter a valid email"),
-          phoneNumber: z.string().trim().min(10, "Enter a valid phone number").max(16),
+          phoneNumber: phoneNumberSchema,
           password: z
             .string()
             .min(8, "Password must be at least 8 characters")

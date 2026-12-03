@@ -146,7 +146,7 @@ export default function OrdersPage() {
             : { ...prev, orderStatus: newStatus }
           : prev
       );
-      toast.success(`Order status updated to ${labelMap[newStatus] || newStatus}.`);
+      toast.success(`Marked as ${labelMap[newStatus] || newStatus}.`);
     } catch (err: any) {
       toast.error(err.response?.data?.message || "Failed to update order status.");
     } finally {
@@ -233,8 +233,19 @@ export default function OrdersPage() {
       flow.findIndex((s) => s.id === selectedOrder.orderStatus)
     );
     const nextStage =
-      currentIdx < flow.length - 1 ? flow[currentIdx + 1] : null;
-    const prevStage = currentIdx > 0 ? flow[currentIdx - 1] : null;
+      selectedOrder.orderStatus === "CANCELLED" ||
+      selectedOrder.orderStatus === "DELIVERED"
+        ? null
+        : currentIdx < flow.length - 1
+        ? flow[currentIdx + 1]
+        : null;
+    const prevStage =
+      selectedOrder.orderStatus === "DELIVERED" ||
+      selectedOrder.orderStatus === "CANCELLED"
+        ? null
+        : currentIdx > 0
+        ? flow[currentIdx - 1]
+        : null;
 
     return (
       <div className="space-y-6 max-w-4xl">
@@ -284,30 +295,29 @@ export default function OrdersPage() {
                 </p>
               </div>
 
-              {selectedOrder.orderStatus !== "CANCELLED" && (
-                <div className="flex items-center gap-2 shrink-0">
-                  {selectedOrder.orderStatus !== "DELIVERED" && (
-                    <button
-                      type="button"
-                      disabled={actionLoadingId === selectedOrder.id}
-                      onClick={() =>
-                        setPendingOrderAction({
-                          orderId: selectedOrder.id,
-                          status: "CANCELLED",
-                          title: "Cancel Order",
-                          description:
-                            "Cancel this order? This restores item stock and notifies the buyer by email. Handle any refund directly with the buyer.",
-                          confirmLabel: "Cancel Order",
-                          variant: "danger",
-                          icon: "warning",
-                        })
-                      }
-                      className="px-3 py-1.5 rounded-full border border-red-200 bg-red-50/60 hover:bg-red-50 text-red-600 text-xs font-semibold inline-flex items-center gap-1.5 cursor-pointer transition"
-                    >
-                      <AlertCircle className="w-3.5 h-3.5" />
-                      <span>Cancel Order</span>
-                    </button>
-                  )}
+              {selectedOrder.orderStatus !== "CANCELLED" &&
+                selectedOrder.orderStatus !== "DELIVERED" && (
+                <div className="flex items-center flex-wrap gap-2 shrink-0">
+                  <button
+                    type="button"
+                    disabled={actionLoadingId === selectedOrder.id}
+                    onClick={() =>
+                      setPendingOrderAction({
+                        orderId: selectedOrder.id,
+                        status: "CANCELLED",
+                        title: "Cancel Order",
+                        description:
+                          "Cancel this order? This restores item stock and notifies the buyer by email. Handle any refund directly with the buyer.",
+                        confirmLabel: "Cancel Order",
+                        variant: "danger",
+                        icon: "warning",
+                      })
+                    }
+                    className="px-3 py-1.5 rounded-full border border-red-200 bg-red-50/60 hover:bg-red-50 text-red-600 text-xs font-semibold inline-flex items-center gap-1.5 cursor-pointer transition"
+                  >
+                    <AlertCircle className="w-3.5 h-3.5" />
+                    <span>Cancel Order</span>
+                  </button>
 
                   {prevStage && (
                     <button
@@ -335,19 +345,10 @@ export default function OrdersPage() {
             </div>
 
             {selectedOrder.orderStatus === "CANCELLED" ? (
-              <div className="p-4 rounded-xl bg-red-50 border border-red-200 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+              <div className="p-4 rounded-xl bg-red-50 border border-red-200">
                 <p className="text-xs font-semibold text-red-700">
-                  This order has been cancelled and item stock was restored.
+                  This order was cancelled and item stock has been restored.
                 </p>
-                <Button
-                  type="button"
-                  size="sm"
-                  variant="outline"
-                  disabled={actionLoadingId === selectedOrder.id}
-                  onClick={() => handleStatusUpdate(selectedOrder.id, "PAID")}
-                >
-                  Restore to Confirmed
-                </Button>
               </div>
             ) : (
               <>
