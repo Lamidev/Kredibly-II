@@ -6,6 +6,10 @@ import { prisma } from "../config/db";
 import { AppError } from "../middleware/errorHandler";
 import { PushService } from "../services/push.service";
 import { SubscriptionService } from "../services/subscription.service";
+import {
+  optionalValidDateSchema,
+  phoneNumberSchema,
+} from "../validators/common";
 
 const router = Router();
 router.use(requireAuth);
@@ -22,27 +26,34 @@ const socialLinksSchema = z
 
 const shippingConfigSchema = z
   .object({
-    defaultFee: z.coerce.number().min(0).default(0),
+    defaultFee: z.coerce.number().finite().min(0).default(0),
     freeDeliveryEnabled: z.boolean().default(false),
     freeDeliveryScope: z.enum(["ALL", "SELECTED"]).default("ALL"),
-    freeDeliveryStates: z.array(z.string()).default([]),
-    freeDeliveryMinOrder: z.coerce.number().min(0).optional().nullable(),
-    stateRates: z.record(z.string(), z.coerce.number().min(0)).default({}),
+    freeDeliveryStates: z.array(z.string().trim().min(2)).default([]),
+    freeDeliveryMinOrder: z.coerce.number().finite().min(0).optional().nullable(),
+    stateRates: z.record(z.string().trim().min(2), z.coerce.number().finite().min(0)).default({}),
     offerBannerEnabled: z.boolean().optional().default(false),
-    offerBannerText: z.string().max(120).optional().nullable(),
-    offerBannerExpiresAt: z.string().optional().nullable(),
+    offerBannerText: z.string().trim().max(120).optional().nullable(),
+    offerBannerExpiresAt: optionalValidDateSchema,
   })
+  .refine(
+    (cfg) => !cfg.offerBannerEnabled || Boolean(cfg.offerBannerText?.trim()),
+    {
+      message: "Enter announcement text before enabling the storefront banner",
+      path: ["offerBannerText"],
+    }
+  )
   .optional()
   .nullable();
 
 const storeSettingsSchema = z.object({
-  name: z.string().min(2, "Store name must be at least 2 characters").optional(),
-  description: z.string().max(500, "Description must be under 500 characters").optional().nullable(),
-  aboutText: z.string().max(3000, "About section must be under 3000 characters").optional().nullable(),
-  whatsappNumber: z.string().min(10, "Enter a valid WhatsApp number").max(16).optional(),
-  contactPhone: z.string().max(20).optional().nullable(),
-  contactEmail: z.string().email("Enter a valid support email").or(z.literal("")).optional().nullable(),
-  address: z.string().max(250).optional().nullable(),
+  name: z.string().trim().min(2, "Store name must be at least 2 characters").max(80).optional(),
+  description: z.string().trim().max(500, "Description must be under 500 characters").optional().nullable(),
+  aboutText: z.string().trim().max(3000, "About section must be under 3000 characters").optional().nullable(),
+  whatsappNumber: phoneNumberSchema.optional(),
+  contactPhone: phoneNumberSchema.or(z.literal("")).optional().nullable(),
+  contactEmail: z.string().trim().email("Enter a valid support email").or(z.literal("")).optional().nullable(),
+  address: z.string().trim().max(250).optional().nullable(),
   socialLinks: socialLinksSchema,
   logoUrl: z.string().optional().nullable(),
   bannerUrl: z.string().optional().nullable(),
@@ -182,14 +193,14 @@ const promoCodeSchema = z.object({
   code: z
     .string()
     .trim()
-    .min(2, "Promo code must be at least 2 characters")
+    .min(3, "Promo code must be at least 3 characters")
     .max(30, "Promo code must be under 30 characters")
     .regex(/^[A-Za-z0-9_-]+$/, "Use only letters, numbers, - or _"),
   discountType: z.enum(["PERCENTAGE", "FIXED"]),
-  discountValue: z.coerce.number().positive("Discount value must be greater than 0"),
-  minOrderAmount: z.coerce.number().min(0).optional().nullable(),
+  discountValue: z.coerce.number().finite().positive("Discount value must be greater than 0"),
+  minOrderAmount: z.coerce.number().finite().min(0).optional().nullable(),
   maxUses: z.coerce.number().int().min(1).optional().nullable(),
-  expiresAt: z.string().optional().nullable(),
+  expiresAt: optionalValidDateSchema,
 });
 
 router.get("/promos", async (req: Request, res: Response, next: NextFunction) => {

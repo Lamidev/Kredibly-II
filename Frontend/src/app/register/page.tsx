@@ -137,14 +137,14 @@ function RegisterFormContent() {
         setPendingEmail(data.email || formData.email.trim());
         setVerifyStep(true);
         setResendCooldown(60);
-        toast.success("Verification code sent! Check your email.");
+        toast.success("Code sent to your email.");
         return;
       }
 
       const { token, user, store } = data;
       trackEvent("sign_up", { method: "email", store_slug: store?.slug });
       setAuth(token, user, store);
-      toast.success("Your store is live! Welcome to Kredibly.");
+      toast.success("Your store is live!");
       router.push("/dashboard");
     } catch (err: any) {
       const msg =
@@ -171,7 +171,7 @@ function RegisterFormContent() {
       const { token, user, store } = res.data.data;
       trackEvent("sign_up", { method: "email", store_slug: store?.slug });
       setAuth(token, user, store);
-      toast.success("Email verified! Welcome to Kredibly.");
+      toast.success("Email verified!");
       router.push("/dashboard");
     } catch (err: any) {
       const msg =
@@ -193,7 +193,7 @@ function RegisterFormContent() {
     try {
       await api.post("/auth/resend-verification", { email: pendingEmail });
       setResendCooldown(60);
-      toast.success("A new 6-digit code has been sent to your email.");
+      toast.success("New code sent!");
     } catch (err: any) {
       const msg =
         err.response?.data?.message || "Failed to resend verification code.";

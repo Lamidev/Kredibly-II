@@ -260,17 +260,26 @@ export function CheckoutDrawer({
 
   if (!isOpen) return null;
 
+  const phoneDigits = formData.phoneNumber.replace(/\D/g, "");
+  const isCheckoutPhoneValid =
+    /^\+?[0-9\s()-]{10,20}$/.test(formData.phoneNumber.trim()) &&
+    phoneDigits.length >= 10 &&
+    phoneDigits.length <= 15;
   const hasValidStep1 =
     formData.address.trim().length >= 5 &&
     formData.fullName.trim().length >= 2 &&
-    formData.phoneNumber.trim().length >= 10 &&
+    isCheckoutPhoneValid &&
     formData.state.trim().length >= 2;
 
   const handleContinueToPayment = () => {
     setErrorMsg("");
     if (!hasValidStep1) {
       setEditingAddress(true);
-      setErrorMsg("Please fill in your delivery address, name, and phone number.");
+      setErrorMsg(
+        !isCheckoutPhoneValid
+          ? "Enter a valid phone number (10–15 digits)."
+          : "Please fill in your delivery address, name, and phone number."
+      );
       return;
     }
     setStep(2);

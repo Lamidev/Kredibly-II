@@ -98,7 +98,7 @@ export function AdminHeader({ setOpen }: { setOpen: (val: boolean) => void }) {
           playSaleChime();
           await subscribeMerchantPush();
           api.post("/store/push-test").catch(() => {});
-          toast.success("Phone push alerts & sale sound enabled!");
+          toast.success("Alerts enabled!");
           return;
         }
         if (perm === "denied") {
@@ -121,10 +121,10 @@ export function AdminHeader({ setOpen }: { setOpen: (val: boolean) => void }) {
     if (next) {
       playSaleChime();
       await subscribeMerchantPush();
-      toast.success("Sale alerts & notification sound enabled.");
+      toast.success("Alerts enabled!");
     } else {
       await unsubscribeMerchantPush();
-      toast.info("Sale alerts & sound muted.");
+      toast.info("Alerts muted.");
     }
   };
 

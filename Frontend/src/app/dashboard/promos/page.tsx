@@ -140,6 +140,13 @@ export default function PromosAndOffersPage() {
 
   const handleSaveBanner = async (e: React.FormEvent) => {
     e.preventDefault();
+    if (
+      shippingConfig.offerBannerEnabled &&
+      !shippingConfig.offerBannerText?.trim()
+    ) {
+      toast.error("Enter announcement text before saving.");
+      return;
+    }
     setSavingBanner(true);
     try {
       await api.put("/store/settings", { shippingConfig });
@@ -148,7 +155,7 @@ export default function PromosAndOffersPage() {
         offerBannerText: shippingConfig.offerBannerText || "",
         offerBannerExpiresAt: shippingConfig.offerBannerExpiresAt || null,
       });
-      toast.success("Announcement bar updated!");
+      toast.success("Banner updated!");
     } catch (err: any) {
       toast.error(
         err.response?.data?.message || "Failed to save announcement bar."
@@ -238,7 +245,7 @@ export default function PromosAndOffersPage() {
         : `${formatCurrency(promo.discountValue)} OFF`;
     const msg = `Shop now at https://${storeSlug}.kredibly.shop and use code ${promo.code} at checkout for ${offText}!`;
     navigator.clipboard.writeText(msg);
-    toast.success("WhatsApp / Instagram promo text copied!");
+    toast.success("Promo text copied!");
   };
 
   if (loading) {

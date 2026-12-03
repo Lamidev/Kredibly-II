@@ -175,7 +175,7 @@ export default function WalletPage() {
       setOtpSent(true);
       const msg = res.data.message || "Confirmation code sent to your email.";
       setOtpMessage(msg);
-      toast.success(msg);
+      toast.success("Code sent to your email.");
     } catch (err: any) {
       const msg = err.response?.data?.message || "Failed to send confirmation code";
       setBankError(msg);
@@ -214,8 +214,8 @@ export default function WalletPage() {
       setOtpMessage("");
       toast.success(
         hasBankDetails
-          ? "Bank account updated! Withdrawals are locked for 24 hours for security."
-          : "Payout bank account saved successfully!"
+          ? "Bank updated (24h security lock)."
+          : "Bank account saved!"
       );
     } catch (err: any) {
       const msg = err.response?.data?.message || "Failed to save bank details";
@@ -268,9 +268,7 @@ export default function WalletPage() {
       });
       setWithdrawOtpSent(true);
       setWithdrawMaskedEmail(res.data?.data?.maskedEmail || "your email");
-      toast.success(
-        res.data?.message || "Confirmation code sent to your email."
-      );
+      toast.success("Code sent to your email.");
     } catch (err: any) {
       toast.error(
         err.response?.data?.message || "Could not send confirmation code."
@@ -285,11 +283,11 @@ export default function WalletPage() {
     if (submittingKyc || !/^\d{11}$/.test(kycIdNumber.trim())) return;
     setSubmittingKyc(true);
     try {
-      const res = await api.post("/wallet/kyc", {
+      await api.post("/wallet/kyc", {
         idType: kycIdType,
         idNumber: kycIdNumber.trim(),
       });
-      toast.success(res.data?.message || "Identity verification submitted!");
+      toast.success("Identity submitted!");
       setKycIdNumber("");
       await fetchWallet();
     } catch (err: any) {
@@ -310,12 +308,12 @@ export default function WalletPage() {
     setWithdrawing(true);
 
     try {
-      const res = await api.post("/wallet/withdraw", {
+      await api.post("/wallet/withdraw", {
         amount: parsedWithdrawAmount,
         otp: withdrawOtp.trim(),
       });
 
-      toast.success(res.data.data.message || "Withdrawal dispatched!");
+      toast.success("Payout sent!");
       setWithdrawAmount("");
       setWithdrawOtp("");
       setWithdrawOtpSent(false);

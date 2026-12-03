@@ -135,7 +135,7 @@ export default function MerchantBillingPage() {
         const res = await api.post("/subscription/verify-transfer", {
           reference,
         });
-        toast.success(res.data?.message || "Payment confirmed and plan activated!");
+        toast.success("Plan activated!");
         if (res.data?.data?.tier) {
           trackEvent("paid_plan_upgraded", {
             tier: res.data.data.tier,
@@ -180,7 +180,7 @@ export default function MerchantBillingPage() {
         tier,
         billingCycle,
       });
-      toast.success(res.data?.message || "Plan upgraded!");
+      toast.success("Plan activated!");
       trackEvent("paid_plan_upgraded", {
         tier,
         method: "wallet",
