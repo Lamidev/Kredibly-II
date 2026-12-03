@@ -195,7 +195,7 @@ export class SubscriptionService {
     const result = await prisma.$transaction(async (tx) => {
       const store = await tx.store.findUnique({
         where: { id: storeId },
-        include: { wallet: true },
+        include: { wallet: true, owner: { select: { email: true, fullName: true } } },
       });
       if (!store || !store.wallet) {
         throw new AppError("Store wallet not found", 404);
@@ -262,8 +262,31 @@ export class SubscriptionService {
         },
       });
 
-      return { updatedStore, payment, storeName: store.name };
+      return {
+        updatedStore,
+        payment,
+        storeName: store.name,
+        ownerEmail: store.owner?.email,
+        ownerName: store.owner?.fullName,
+      };
     });
+
+    const periodEndStr = result.updatedStore.subscriptionEnd
+      ? result.updatedStore.subscriptionEnd.toLocaleDateString("en-NG", { dateStyle: "medium" })
+      : "";
+
+    if (result.ownerEmail) {
+      EmailService.send({
+        to: result.ownerEmail,
+        subject: `${plan.name} Activated — ${result.storeName}`,
+        html: `<div style="font-family:sans-serif;max-width:560px;margin:0 auto;padding:24px;color:#0f172a;">
+          <h2 style="margin-top:0;color:#2e1065;">Subscription Activated</h2>
+          <p>Hi ${EmailService.escapeHtml(result.ownerName || "Merchant")},</p>
+          <p>Your <strong>${EmailService.escapeHtml(plan.name)}</strong> plan for <strong>${EmailService.escapeHtml(result.storeName)}</strong> is now active (₦${amount.toLocaleString("en-NG")} paid from Wallet${periodEndStr ? `, valid until <strong>${periodEndStr}</strong>` : ""}).</p>
+          <p><a href="${ENV.FRONTEND_URL}/dashboard/billing" style="display:inline-block;background:#2e1065;color:#fff;padding:10px 18px;border-radius:8px;text-decoration:none;font-weight:600;">View Billing &rarr;</a></p>
+        </div>`,
+      }).catch(() => {});
+    }
 
     PushService.sendStorePush(storeId, {
       title: `${plan.name} Activated`,
@@ -466,8 +489,11 @@ export class SubscriptionService {
         where: { id: payment.id, status: "PENDING" },
         data: { status: "COMPLETED" },
       });
-      const store = await tx.store.findUniqueOrThrow({ where: { id: storeId } });
-      if (claimed.count === 0) return store;
+      const store = await tx.store.findUniqueOrThrow({
+        where: { id: storeId },
+        include: { owner: { select: { email: true, fullName: true } } },
+      });
+      if (claimed.count === 0) return { store, freshlyCompleted: false };
 
       const baseStart =
         store.subscriptionTier === payment.tier &&
@@ -482,20 +508,30 @@ export class SubscriptionService {
         data: { periodStart: baseStart, periodEnd },
       });
 
-      return tx.store.update({
+      const saved = await tx.store.update({
         where: { id: storeId },
         data: {
           subscriptionTier: payment.tier,
           subscriptionEnd: periodEnd,
           lastRenewalReminderAt: null,
         },
+        include: { owner: { select: { email: true, fullName: true } } },
       });
+      return { store: saved, freshlyCompleted: true };
     });
 
-    const plan = await this.getPlanForTier(updated.subscriptionTier);
+    if (!updated.freshlyCompleted) {
+      return {
+        tier: updated.store.subscriptionTier,
+        subscriptionEnd: updated.store.subscriptionEnd,
+      };
+    }
+
+    const plan = await this.getPlanForTier(updated.store.subscriptionTier);
+    const storeRecord = updated.store;
     PushService.sendStorePush(storeId, {
       title: `${plan.name} Activated`,
-      body: `${updated.name} · ₦${Number(payment.amount).toLocaleString("en-NG", {
+      body: `${storeRecord.name} · ₦${Number(payment.amount).toLocaleString("en-NG", {
         minimumFractionDigits: 2,
         maximumFractionDigits: 2,
       })} (${payment.billingCycle === "ANNUAL" ? "1 Year" : "30 Days"})`,
@@ -507,9 +543,25 @@ export class SubscriptionService {
         ? "Paystack Checkout"
         : "Bank Transfer";
 
+    if (storeRecord.owner?.email) {
+      const periodEndStr = storeRecord.subscriptionEnd
+        ? storeRecord.subscriptionEnd.toLocaleDateString("en-NG", { dateStyle: "medium" })
+        : "";
+      EmailService.send({
+        to: storeRecord.owner.email,
+        subject: `${plan.name} Activated — ${storeRecord.name}`,
+        html: `<div style="font-family:sans-serif;max-width:560px;margin:0 auto;padding:24px;color:#0f172a;">
+          <h2 style="margin-top:0;color:#2e1065;">Subscription Activated</h2>
+          <p>Hi ${EmailService.escapeHtml(storeRecord.owner.fullName)},</p>
+          <p>Your <strong>${EmailService.escapeHtml(plan.name)}</strong> plan for <strong>${EmailService.escapeHtml(storeRecord.name)}</strong> is now active via ${methodLabel} (₦${Number(payment.amount).toLocaleString("en-NG")}${periodEndStr ? `, valid until <strong>${periodEndStr}</strong>` : ""}).</p>
+          <p><a href="${ENV.FRONTEND_URL}/dashboard/billing" style="display:inline-block;background:#2e1065;color:#fff;padding:10px 18px;border-radius:8px;text-decoration:none;font-weight:600;">View Billing &rarr;</a></p>
+        </div>`,
+      }).catch(() => {});
+    }
+
     PushService.sendAdminPush({
       title: `New Paid Plan: ${plan.name}`,
-      body: `${updated.name} · ₦${Number(payment.amount).toLocaleString("en-NG", {
+      body: `${storeRecord.name} · ₦${Number(payment.amount).toLocaleString("en-NG", {
         minimumFractionDigits: 2,
         maximumFractionDigits: 2,
       })} via ${methodLabel}`,
@@ -517,8 +569,8 @@ export class SubscriptionService {
     }).catch(() => {});
 
     return {
-      tier: updated.subscriptionTier,
-      subscriptionEnd: updated.subscriptionEnd,
+      tier: storeRecord.subscriptionTier,
+      subscriptionEnd: storeRecord.subscriptionEnd,
     };
   }
 
@@ -757,7 +809,12 @@ export class SubscriptionService {
         subscriptionTier: { not: "STARTER" },
         subscriptionEnd: { lt: graceCutoff },
       },
-      select: { id: true, name: true },
+      select: {
+        id: true,
+        name: true,
+        subscriptionTier: true,
+        owner: { select: { email: true, fullName: true } },
+      },
     });
 
     for (const st of expiredStores) {
@@ -773,6 +830,19 @@ export class SubscriptionService {
         body: `${st.name} · Your paid plan expired. Renew anytime in Billing & Plans.`,
         url: "/dashboard/billing",
       }).catch(() => {});
+      if (st.owner?.email) {
+        EmailService.send({
+          to: st.owner.email,
+          subject: `Your Kredibly ${st.subscriptionTier} plan moved to Starter`,
+          html: `<div style="font-family:sans-serif;max-width:560px;margin:0 auto;padding:24px;color:#0f172a;">
+            <h2 style="margin-top:0;color:#2e1065;">Plan Expired — Moved to Starter</h2>
+            <p>Hi ${EmailService.escapeHtml(st.owner.fullName)},</p>
+            <p>Your 3-day grace period for <strong>${EmailService.escapeHtml(st.name)}</strong> ended, so your store has moved back to the free <strong>Starter</strong> plan (your products and orders remain safe).</p>
+            <p>Renew anytime in <strong>Billing &amp; Plans</strong> to restore 0% Kredibly commission and your paid plan limits.</p>
+            <p><a href="${ENV.FRONTEND_URL}/dashboard/billing" style="display:inline-block;background:#2e1065;color:#fff;padding:10px 18px;border-radius:8px;text-decoration:none;font-weight:600;">Renew Plan &rarr;</a></p>
+          </div>`,
+        }).catch(() => {});
+      }
     }
 
     // 2. Send reminders for plans expiring within 3 days

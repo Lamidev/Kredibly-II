@@ -566,6 +566,12 @@ export class WalletService {
         url: "/dashboard/wallet",
       }).catch((err) => console.error("Withdrawal push failed:", err));
 
+      PushService.sendAdminPush({
+        title: `Payout Sent: ${store.name}`,
+        body: `₦${formattedNet} transferred to ${store.bankName} (${maskedAcct})`,
+        url: "/admin/payouts",
+      }).catch(() => {});
+
       return {
         success: true,
         message: `Withdrawal of ₦${netPayout.toLocaleString()} (₦${TRANSFER_FEE} transfer fee) sent to ${store.bankName} (${store.accountNumber})`,

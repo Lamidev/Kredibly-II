@@ -4,6 +4,8 @@ import { requireAuth, requireAdmin } from "../middleware/auth";
 import { prisma } from "../config/db";
 import { AppError } from "../middleware/errorHandler";
 import { SubscriptionService } from "../services/subscription.service";
+import { PaymentGateway } from "../services/payment.gateway";
+import { PushService } from "../services/push.service";
 
 const router = Router();
 router.use(requireAuth, requireAdmin);
@@ -351,31 +353,113 @@ router.get("/payouts", async (req: Request, res: Response, next: NextFunction) =
   try {
     const type = String(req.query.type || "").trim();
 
-    const transactions = await prisma.transaction.findMany({
-      where: {
-        ...(type && type !== "ALL" ? { type } : {}),
-      },
-      include: {
-        wallet: {
-          include: {
-            store: {
-              select: {
-                id: true,
-                name: true,
-                slug: true,
-                bankName: true,
-                accountNumber: true,
-                accountName: true,
+    const [transactions, walletTotals, paystackBalance] = await Promise.all([
+      prisma.transaction.findMany({
+        where: {
+          ...(type && type !== "ALL" ? { type } : {}),
+        },
+        include: {
+          wallet: {
+            include: {
+              store: {
+                select: {
+                  id: true,
+                  name: true,
+                  slug: true,
+                  bankName: true,
+                  accountNumber: true,
+                  accountName: true,
+                },
               },
             },
           },
         },
-      },
-      orderBy: { createdAt: "desc" },
-      take: 150,
-    });
+        orderBy: { createdAt: "desc" },
+        take: 150,
+      }),
+      prisma.wallet.aggregate({
+        _sum: {
+          availableBalance: true,
+          escrowBalance: true,
+        },
+      }),
+      PaymentGateway.getAvailableGatewayBalance().catch(() => null),
+    ]);
 
-    return res.status(200).json({ success: true, data: transactions });
+    const totalMerchantAvailable = Number(walletTotals._sum.availableBalance || 0);
+    const totalMerchantPending = Number(walletTotals._sum.escrowBalance || 0);
+    const totalOwedToMerchants =
+      Math.round((totalMerchantAvailable + totalMerchantPending) * 100) / 100;
+    const safePlatformBuffer =
+      paystackBalance !== null
+        ? Math.round((paystackBalance - totalOwedToMerchants) * 100) / 100
+        : null;
+
+    return res.status(200).json({
+      success: true,
+      data: transactions,
+      reconciliation: {
+        paystackBalance,
+        totalMerchantAvailable,
+        totalMerchantPending,
+        totalOwedToMerchants,
+        safePlatformBuffer,
+      },
+    });
+  } catch (error) {
+    next(error);
+  }
+});
+
+/**
+ * POST /api/admin/stores/:id/reconcile-wallet
+ * Clear an off-platform / external settlement residue cleanly with an audit transaction.
+ */
+router.post("/stores/:id/reconcile-wallet", async (req: Request, res: Response, next: NextFunction) => {
+  try {
+    const { amount, reason } = z
+      .object({
+        amount: z.coerce.number().positive(),
+        reason: z.string().trim().min(3).max(120),
+      })
+      .parse(req.body);
+
+    const store = await prisma.store.findUnique({
+      where: { id: req.params.id },
+      include: { wallet: true },
+    });
+    if (!store || !store.wallet) {
+      throw new AppError("Store wallet not found", 404);
+    }
+
+    const available = Number(store.wallet.availableBalance);
+    if (available < amount) {
+      throw new AppError("Amount exceeds available balance", 400);
+    }
+
+    const reference = `RECONCILE-${Date.now()}-${store.id.slice(0, 6).toUpperCase()}`;
+    await prisma.$transaction([
+      prisma.wallet.update({
+        where: { id: store.wallet.id },
+        data: { availableBalance: { decrement: amount } },
+      }),
+      prisma.transaction.create({
+        data: {
+          walletId: store.wallet.id,
+          amount,
+          platformFee: 0,
+          netAmount: amount,
+          type: "WITHDRAWAL",
+          status: "COMPLETED",
+          reference: `${reference} (${reason.slice(0, 40)})`,
+        },
+      }),
+    ]);
+
+    return res.status(200).json({
+      success: true,
+      message: `Reconciled ₦${amount.toLocaleString("en-NG")} from ${store.name}`,
+    });
   } catch (error) {
     next(error);
   }
@@ -632,6 +716,22 @@ router.post("/push-subscribe", async (req: Request, res: Response, next: NextFun
     });
 
     return res.status(201).json({ success: true });
+  } catch (error) {
+    next(error);
+  }
+});
+
+/**
+ * POST /api/admin/push-test
+ */
+router.post("/push-test", async (_req: Request, res: Response, next: NextFunction) => {
+  try {
+    await PushService.sendAdminPush({
+      title: "Kredibly HQ Alerts Active",
+      body: "Push notifications are working — you will receive new stores, paid orders, plans & KYC alerts here.",
+      url: "/admin",
+    });
+    return res.status(200).json({ success: true, message: "Test HQ push sent" });
   } catch (error) {
     next(error);
   }

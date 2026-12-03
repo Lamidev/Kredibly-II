@@ -231,12 +231,12 @@ export default function DashboardPage() {
     },
     {
       id: "offer",
-      label: "Exclusive Offer & Delivery",
-      desc: "Set your top storefront offer banner and state delivery fees.",
+      label: "Set Delivery Fees",
+      desc: "Choose flat, state-by-state, or free delivery so buyers check out smoothly.",
       done: Boolean(
-        activeStore?.shippingConfig?.offerBannerEnabled ||
-          Number(activeStore?.shippingConfig?.defaultFee || 0) > 0 ||
-          activeStore?.shippingConfig?.freeDeliveryEnabled
+        Number(activeStore?.shippingConfig?.defaultFee || 0) > 0 ||
+          activeStore?.shippingConfig?.freeDeliveryEnabled ||
+          Object.keys(activeStore?.shippingConfig?.stateRates || {}).length > 0
       ),
       href: "/dashboard/delivery",
     },

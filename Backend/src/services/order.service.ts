@@ -620,6 +620,12 @@ export class OrderService {
         body: `${result.storeName} · ₦${formattedOrderTotal} from ${result.customer.fullName}`,
         url: "/dashboard/orders",
       }).catch((err) => console.error("Push notification failed:", err));
+
+      PushService.sendAdminPush({
+        title: `New Sale: ${result.storeName}`,
+        body: `#${result.order.orderNumber} · ₦${formattedOrderTotal} from ${result.customer.fullName}`,
+        url: "/admin/orders",
+      }).catch((err) => console.error("Admin order push failed:", err));
     }
 
     return {

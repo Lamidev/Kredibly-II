@@ -4,6 +4,8 @@ import { z } from "zod";
 import { requireAuth } from "../middleware/auth";
 import { prisma } from "../config/db";
 import { AppError } from "../middleware/errorHandler";
+import { PushService } from "../services/push.service";
+import { SubscriptionService } from "../services/subscription.service";
 
 const router = Router();
 router.use(requireAuth);
@@ -204,6 +206,20 @@ router.get("/promos", async (req: Request, res: Response, next: NextFunction) =>
 
 router.post("/promos", async (req: Request, res: Response, next: NextFunction) => {
   try {
+    const store = await prisma.store.findUnique({
+      where: { id: req.storeId! },
+      select: { subscriptionTier: true },
+    });
+    if (!store) throw new AppError("Store not found", 404);
+
+    const plan = await SubscriptionService.getPlanForTier(store.subscriptionTier);
+    if (!plan.allowPromoCodes) {
+      throw new AppError(
+        "Discount & promo codes are available on Deluxe (Pro) and Ultimate plans. Upgrade in Billing & Plans.",
+        403
+      );
+    }
+
     const data = promoCodeSchema.parse(req.body);
     if (data.discountType === "PERCENTAGE" && data.discountValue > 100) {
       throw new AppError("Percentage discount cannot exceed 100%", 400);
@@ -305,6 +321,23 @@ router.post("/push-subscribe", async (req: Request, res: Response, next: NextFun
     });
 
     return res.status(201).json({ success: true });
+  } catch (error) {
+    next(error);
+  }
+});
+
+router.post("/push-test", async (req: Request, res: Response, next: NextFunction) => {
+  try {
+    const store = await prisma.store.findUnique({
+      where: { id: req.storeId! },
+      select: { name: true },
+    });
+    await PushService.sendStorePush(req.storeId!, {
+      title: "Store Alerts Active!",
+      body: `${store?.name || "Your store"} · You will get instant alerts here for paid orders, payouts, and plan updates.`,
+      url: "/dashboard/orders",
+    });
+    return res.status(200).json({ success: true, message: "Test notification sent" });
   } catch (error) {
     next(error);
   }

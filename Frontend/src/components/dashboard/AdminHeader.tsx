@@ -97,6 +97,7 @@ export function AdminHeader({ setOpen }: { setOpen: (val: boolean) => void }) {
           setSaleAlertsEnabled(true);
           playSaleChime();
           await subscribeMerchantPush();
+          api.post("/store/push-test").catch(() => {});
           toast.success("Phone push alerts & sale sound enabled!");
           return;
         }
