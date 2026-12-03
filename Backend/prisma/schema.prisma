@@ -84,7 +84,7 @@ model Store {
   isActive            Boolean          @default(true)
   allowSearchIndexing Boolean          @default(true)
   payFromWallet       Boolean          @default(true)
-  passFeeToCustomer Boolean          @default(false)
+  passFeeToCustomer Boolean          @default(true)
   shippingConfig    Json?            // { defaultFee, freeDeliveryEnabled, freeDeliveryScope, freeDeliveryStates, freeDeliveryMinOrder, stateRates }
   kycStatus         String           @default("UNVERIFIED") // UNVERIFIED | PENDING | VERIFIED | REJECTED
   kycIdType         String?

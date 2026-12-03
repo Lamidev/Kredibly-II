@@ -250,7 +250,7 @@ export default function AdminSubscriptionsPage() {
         <Card className="border-emerald-200 bg-emerald-50/40">
           <CardContent className="p-4 sm:p-5 space-y-1.5">
             <div className="flex items-center justify-between text-xs text-emerald-700 font-semibold">
-              <span>Free Plan Profit (2.5%)</span>
+              <span>Free Plan Profit (1.5%)</span>
               <TrendingUp className="w-4 h-4 text-emerald-600" />
             </div>
             <p className="font-mono text-xl sm:text-2xl font-extrabold text-emerald-900">

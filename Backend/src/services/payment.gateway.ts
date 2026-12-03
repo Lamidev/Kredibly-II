@@ -141,6 +141,25 @@ export class PaymentGateway {
     return Math.max(10, Math.min(150, Math.round(amount * 0.01 * 100) / 100));
   }
 
+  /**
+   * Grossed-up checkout processing fee added to the buyer's total when the
+   * shopper covers the gateway charge, ensuring the merchant receives 100%
+   * of `baseAmount` intact after Paystack deducts its fee on the gross total.
+   */
+  static calculateCustomerCheckoutFee(baseAmount: number): number {
+    if (baseAmount <= 0) return 0;
+    if (this.getActiveProvider() === "paystack") {
+      // Paystack waives the ₦100 flat fee when gross < ₦2,500 (base < ₦2,462.50)
+      if (baseAmount < 2462.5) {
+        const gross = baseAmount / (1 - 0.015);
+        return Math.ceil((gross - baseAmount) * 100) / 100;
+      }
+      const grossUncapped = (baseAmount + 100) / (1 - 0.015);
+      return Math.min(2000, Math.ceil((grossUncapped - baseAmount) * 100) / 100);
+    }
+    return this.calculateGatewayFee(baseAmount);
+  }
+
   static async getAvailableGatewayBalance(): Promise<number | null> {
     if (this.getActiveProvider() === "paystack" && this.hasPaystackCredentials()) {
       return PaystackService.getNgnBalance();

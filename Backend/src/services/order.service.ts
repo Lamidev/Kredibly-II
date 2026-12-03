@@ -207,11 +207,15 @@ export class OrderService {
 
     const discountedSubtotal = Math.max(0, subtotal - discountAmount);
 
-    // Gateway fee: on paid tiers with passFeeToCustomer, buyer covers gateway fee so merchant gets 100%.
+    // Gateway fee:
+    // - On Starter (Free), shoppers always cover Paystack's processing fee so Kredibly's 1.5% stays pure margin.
+    // - On Paid tiers, shoppers cover Paystack's fee by default (passFeeToCustomer = true), unless merchant opts to absorb it.
     let protectionFee = 0;
-    if (store.subscriptionTier !== "STARTER" && store.passFeeToCustomer) {
+    const shouldPassGatewayFee =
+      store.subscriptionTier === "STARTER" || store.passFeeToCustomer;
+    if (shouldPassGatewayFee) {
       const baseCharge = discountedSubtotal + shippingFee;
-      protectionFee = PaymentGateway.calculateGatewayFee(baseCharge);
+      protectionFee = PaymentGateway.calculateCustomerCheckoutFee(baseCharge);
     }
     const totalAmount = discountedSubtotal + shippingFee + protectionFee;
 
@@ -474,8 +478,9 @@ export class OrderService {
       });
 
       // 4. Calculate net revenue and fee:
-      //    - Paid tiers (PRO / BUSINESS): 0% Kredibly commission; only Nomba DVA fee = max(₦10, min(₦150, 1%))
-      //    - Starter tier: 2.5% Kredibly commission (min ₦10 floor to cover Nomba DVA fee)
+      //    - Paid tiers (STARTER_PLUS / PRO / BUSINESS): 0% Kredibly commission; buyer covers Paystack fee by default
+      //      (merchant receives 100% intact) or merchant absorbs Paystack fee if passFeeToCustomer is disabled.
+      //    - Starter tier: 1.5% Kredibly platform fee on orderBaseAmount (buyer covers Paystack fee at checkout).
       const totalAmount = Number(order.totalAmount);
       const orderBaseAmount =
         Math.max(0, Number(order.subtotal) - Number(order.discountAmount || 0)) +
@@ -483,16 +488,31 @@ export class OrderService {
       let platformFee = 0;
       let netAmount = 0;
 
-      if (totalAmount > orderBaseAmount) {
-        // Buyer covered the Nomba DVA fee at checkout — Merchant gets 100% of product + shipping!
+      if (order.store.subscriptionTier === "STARTER") {
+        const starterPlan = await tx.subscriptionPlan.findUnique({
+          where: { tier: "STARTER" },
+          select: { platformFeePercent: true },
+        });
+        const starterRate = starterPlan
+          ? Number(starterPlan.platformFeePercent) / 100
+          : 0.015;
+
+        if (totalAmount > orderBaseAmount) {
+          // Buyer covered Paystack fee at checkout; Kredibly deducts only its Starter % (1.5%)
+          platformFee = Math.round(orderBaseAmount * starterRate * 100) / 100;
+          netAmount = Math.round((orderBaseAmount - platformFee) * 100) / 100;
+        } else {
+          // Legacy in-flight Starter order without buyer checkout fee
+          platformFee = Math.min(
+            totalAmount,
+            Math.max(10, Math.round(totalAmount * starterRate * 100) / 100)
+          );
+          netAmount = Math.round((totalAmount - platformFee) * 100) / 100;
+        }
+      } else if (totalAmount > orderBaseAmount) {
+        // Paid tier with buyer covering Paystack fee — Merchant gets 100% of product + shipping!
         platformFee = Math.round((totalAmount - orderBaseAmount) * 100) / 100;
         netAmount = orderBaseAmount;
-      } else if (order.store.subscriptionTier === "STARTER") {
-        platformFee = Math.min(
-          totalAmount,
-          Math.max(10, Math.round(totalAmount * 0.025 * 100) / 100)
-        );
-        netAmount = Math.round((totalAmount - platformFee) * 100) / 100;
       } else {
         // Paid tier absorbing gateway fee: 0% Kredibly commission, only gateway processing fee
         const gatewayFee = PaymentGateway.calculateGatewayFee(totalAmount);
@@ -516,7 +536,7 @@ export class OrderService {
       });
 
       // 6. On Paystack (T+1 settlement), hold new sales in escrowBalance (Pending Settlement)
-      //    until next business day 11:00 AM WAT when Paystack clears into Paystack Balance.
+      //    until next business day 8:00 AM WAT when Paystack clears into Paystack Balance.
       //    On Nomba (instant wallet), credit availableBalance directly.
       const useT1Pending = PaymentGateway.getActiveProvider() === "paystack";
       await tx.wallet.update({

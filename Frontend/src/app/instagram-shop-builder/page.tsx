@@ -106,7 +106,7 @@ export default function InstagramShopBuilderPage() {
         {
           question: "How much does it cost to start?",
           answer:
-            "You can launch completely free on the Starter plan (₦0/month, up to 10 products, 2.5% transaction fee).",
+            "You can launch completely free on the Starter plan (₦0/month, up to 10 products, only 1.5% Kredibly fee with buyers covering Paystack). Paid plans start at ₦5,000/month with 0% Kredibly commission.",
         },
       ]}
     />

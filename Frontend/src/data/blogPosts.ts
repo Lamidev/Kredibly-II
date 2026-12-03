@@ -126,7 +126,7 @@ export const BLOG_POSTS: BlogPost[] = [
       {
         heading: "Use built-in checkout verification",
         paragraphs: [
-          "When you sell through a Kredibly storefront, checkout is powered directly by Nomba. Buyers can pay by instant bank transfer or debit card, and your order is only marked Paid once payment is verified.",
+          "When you sell through a Kredibly storefront, checkout is powered directly by Paystack. Buyers can pay by instant bank transfer, OPay, debit card, or USSD, and your order is only marked Paid once payment is verified.",
         ],
         bullets: [
           "Automatic payment confirmation—no manual alert checking",
@@ -137,7 +137,7 @@ export const BLOG_POSTS: BlogPost[] = [
       {
         heading: "Keep more of your revenue as you scale",
         paragraphs: [
-          "Start free on Starter (₦0/month, 2.5% transaction fee) while testing your first products, then switch to Starter Plus (₦5,000/month), Deluxe Pro (₦10,000/month), or Ultimate (₦20,000/month) for 0% Kredibly commission.",
+          "Start free on Starter (₦0/month, only 1.5% Kredibly fee with buyers covering Paystack) while testing your first products, then switch to Starter Plus (₦5,000/month), Deluxe Pro (₦10,000/month), or Ultimate (₦20,000/month) for 0% Kredibly commission.",
         ],
       },
     ],

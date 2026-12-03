@@ -328,8 +328,18 @@ export class WalletService {
     };
   }
 
+  /**
+   * Exact Paystack Nigeria transfer fee + ₦50 CBN Stamp Duty (≥ ₦10,000 net payout):
+   * - ≤ ₦5,000 net: ₦10
+   * - ₦5,001 – ₦9,999 net: ₦25
+   * - ₦10,000 – ₦50,000 net: ₦25 + ₦50 stamp duty = ₦75
+   * - > ₦50,000 net: ₦50 + ₦50 stamp duty = ₦100
+   */
   static getTransferFee(amount: number): number {
-    return amount < 5000 ? 20 : amount <= 50000 ? 25 : 50;
+    if (amount <= 5010) return 10;
+    if (amount < 10025) return 25;
+    if (amount <= 50075) return 75;
+    return 100;
   }
 
   /**

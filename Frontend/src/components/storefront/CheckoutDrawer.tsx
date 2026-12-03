@@ -154,10 +154,17 @@ export function CheckoutDrawer({
   );
   const discountAmount = appliedPromo ? appliedPromo.discountAmount : 0;
   const basePayable = Math.max(0, subtotal - discountAmount) + shippingFee;
-  const processingFee =
-    subscriptionTier !== "STARTER" && passFeeToCustomer && basePayable > 0
-      ? Math.max(10, Math.min(150, Math.round(basePayable * 0.01 * 100) / 100))
-      : 0;
+  const shouldChargeGatewayFee =
+    basePayable > 0 &&
+    (subscriptionTier === "STARTER" || passFeeToCustomer !== false);
+  const processingFee = !shouldChargeGatewayFee
+    ? 0
+    : basePayable < 2462.5
+    ? Math.ceil((basePayable / (1 - 0.015) - basePayable) * 100) / 100
+    : Math.min(
+        2000,
+        Math.ceil(((basePayable + 100) / (1 - 0.015) - basePayable) * 100) / 100
+      );
   const totalDue = basePayable + processingFee;
 
   const [loading, setLoading] = useState(false);

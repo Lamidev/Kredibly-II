@@ -72,7 +72,7 @@ const FAQS = [
   {
     value: "item-2",
     q: "How do I receive my money when someone buys from my store?",
-    a: "All your sales go directly into your secure Kredibly store balance. With one tap, you can withdraw your money straight into any Nigerian bank account (GTBank, Zenith, Access, First Bank, Kuda, OPay, Moniepoint, etc.).",
+    a: "Your customers cover the Paystack checkout fee by default, so your product and delivery amounts stay intact. Every morning at 8:00 AM, your cleared sales from the previous day are sent automatically in one batch to your linked Nigerian bank account (GTBank, Zenith, Access, Kuda, OPay, Moniepoint, etc.) — so you only pay one small bank transfer fee per payout day, not per order.",
   },
   {
     value: "item-3",
@@ -92,7 +92,7 @@ const FAQS = [
   {
     value: "item-6",
     q: "Do I have to pay before testing Kredibly?",
-    a: "No. You can start completely free. You can add up to 10 products and start receiving customer orders with zero upfront cost. You only choose a paid subscription plan when your business is ready to grow.",
+    a: "No. Start completely free on Starter (₦0/month, up to 10 products) — shoppers cover the Paystack checkout fee and Kredibly only takes 1.5% when you make a sale. When your sales grow, upgrade to Starter Plus (₦5,000/month) for 0% Kredibly commission and keep 100% of every order.",
   },
   {
     value: "item-7",
@@ -956,10 +956,10 @@ export default function HomePage() {
               <span className="w-5 h-[2px] bg-[#3b0764]" />
             </div>
             <h2 className="text-3xl sm:text-5xl font-display font-bold tracking-tight text-[#090D16]">
-              Start free today. Pay only as your business grows.
+              Start free today. Keep 100% of your sales as you grow.
             </h2>
             <p className="text-sm sm:text-base text-[#525B6C]">
-              No hidden charges. No surprise monthly deductions from your ATM card.
+              Shoppers cover the Paystack checkout fee by default — so your prices stay intact, with zero hidden charges and automatic 8:00 AM daily payouts to your bank.
             </p>
 
             {/* Billing Cycle Selector — Straight single line on desktop/tablet, smooth scroll on mobile */}
@@ -1007,10 +1007,10 @@ export default function HomePage() {
                     <span className="font-display text-3xl font-extrabold text-[#090D16]">
                       ₦0
                     </span>
-                    <span className="text-xs text-[#525B6C]">/ up to ₦200k sales</span>
+                    <span className="text-xs text-[#525B6C]">/ month</span>
                   </div>
                   <p className="text-xs text-[#525B6C] mt-2 leading-relaxed">
-                    Launch your official store and list up to 10 products with zero upfront cost.
+                    Launch your official store with up to 10 products, zero monthly rent, and buyers covering checkout fees.
                   </p>
                 </div>
 
@@ -1025,19 +1025,19 @@ export default function HomePage() {
                   </li>
                   <li className="flex items-center gap-2">
                     <CheckCircle2 className="w-4 h-4 text-[#3b0764] shrink-0" />
-                    <span>Instant Bank Transfer Checkout</span>
+                    <span>Paystack Checkout (Transfer, OPay, Card)</span>
                   </li>
                   <li className="flex items-center gap-2">
                     <CheckCircle2 className="w-4 h-4 text-[#3b0764] shrink-0" />
-                    <span>Sound &amp; WhatsApp Order Alerts</span>
+                    <span>Buyers cover Paystack checkout fee</span>
                   </li>
                   <li className="flex items-center gap-2">
                     <CheckCircle2 className="w-4 h-4 text-[#3b0764] shrink-0" />
-                    <span>8:00 AM Auto T+1 &amp; Instant Payouts</span>
+                    <span>8:00 AM Auto T+1 Bank Payouts</span>
                   </li>
-                  <li className="flex items-center gap-2 text-[#525B6C]">
-                    <CheckCircle2 className="w-4 h-4 text-slate-400 shrink-0" />
-                    <span>2.5% fee (includes payment processing)</span>
+                  <li className="flex items-center gap-2">
+                    <CheckCircle2 className="w-4 h-4 text-[#3b0764] shrink-0" />
+                    <span>Only <strong>1.5% Kredibly fee</strong> when you sell</span>
                   </li>
                 </ul>
               </div>
@@ -1069,7 +1069,7 @@ export default function HomePage() {
                     </span>
                   </div>
                   <p className="text-xs text-[#525B6C] mt-2 leading-relaxed">
-                    Zero platform commission—keep 100% of your product asking prices.
+                    0% Kredibly commission — keep 100% of every naira on your product &amp; delivery prices.
                   </p>
                 </div>
 
@@ -1084,11 +1084,11 @@ export default function HomePage() {
                   </li>
                   <li className="flex items-center gap-2">
                     <CheckCircle2 className="w-4 h-4 text-[#3b0764] shrink-0" />
-                    <span><strong>0% Kredibly Commission</strong></span>
+                    <span><strong>0% Kredibly Commission</strong> (Keep 100%)</span>
                   </li>
                   <li className="flex items-center gap-2">
                     <CheckCircle2 className="w-4 h-4 text-[#3b0764] shrink-0" />
-                    <span>Choose who covers payment processing fee</span>
+                    <span>Buyers cover Paystack fee (toggleable anytime)</span>
                   </li>
                   <li className="flex items-center gap-2">
                     <CheckCircle2 className="w-4 h-4 text-[#3b0764] shrink-0" />
@@ -1212,6 +1212,16 @@ export default function HomePage() {
                 Get Started
               </Link>
             </div>
+          </div>
+
+          <div className="mt-8 rounded-2xl bg-white border border-[#DADDD4] px-5 py-4 text-center shadow-2xs">
+            <p className="text-xs sm:text-sm text-[#525B6C] leading-relaxed max-w-4xl mx-auto">
+              <strong className="text-[#090D16]">Transparent payouts, zero surprises:</strong>{" "}
+              Buyers cover the Paystack checkout fee by default so your order money lands intact. At{" "}
+              <strong className="text-[#3b0764]">8:00 AM next business day</strong>, yesterday&apos;s cleared sales are sent in{" "}
+              <strong className="text-[#090D16]">one single batch</strong> straight to your Nigerian bank account — so you only pay{" "}
+              <strong className="text-[#090D16]">one bank transfer fee per payout day</strong> (₦10–₦100 incl. CBN stamp duty), never per order.
+            </p>
           </div>
           </div>
         </section>

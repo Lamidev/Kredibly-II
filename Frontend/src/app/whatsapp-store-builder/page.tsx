@@ -96,7 +96,7 @@ export default function WhatsAppStoreBuilderPage() {
         {
           question: "Is Kredibly free for WhatsApp sellers in Nigeria?",
           answer:
-            "Yes. Kredibly's Starter plan is ₦0/month for up to 10 products with a 2.5% transaction fee on checkout orders. Paid plans start at ₦5,000/month with 0% Kredibly commission.",
+            "Yes. Kredibly's Starter plan is ₦0/month for up to 10 products with buyers covering Paystack checkout fees and only a 1.5% Kredibly fee per order. Paid plans start at ₦5,000/month with 0% Kredibly commission.",
         },
         {
           question: "Do my customers need to download an app to buy from my WhatsApp store?",
@@ -106,7 +106,7 @@ export default function WhatsAppStoreBuilderPage() {
         {
           question: "How do I receive payments from WhatsApp orders?",
           answer:
-            "Payments are processed securely via Nomba (bank transfer and card), and your order status updates automatically in your Kredibly dashboard.",
+            "Payments are processed securely via Paystack (bank transfer, OPay, debit card, and USSD), and your order status updates automatically in your Kredibly dashboard with 8:00 AM next-day bank payouts.",
         },
       ]}
     />
