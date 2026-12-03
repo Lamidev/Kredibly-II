@@ -30,12 +30,15 @@ export default function AdminKycPage() {
   const [stores, setStores] = useState<KycStore[]>([]);
   const [loading, setLoading] = useState(true);
   const [statusFilter, setStatusFilter] = useState("ALL");
+  const [decidingId, setDecidingId] = useState<string | null>(null);
 
   const fetchKyc = async () => {
     setLoading(true);
     try {
       const res = await api.get(`/admin/kyc?status=${statusFilter}`);
       setStores(res.data.data || []);
+    } catch {
+      toast.error("Failed to load KYC queue.");
     } finally {
       setLoading(false);
     }
@@ -49,20 +52,23 @@ export default function AdminKycPage() {
     storeId: string,
     status: "VERIFIED" | "REJECTED"
   ) => {
+    setDecidingId(storeId);
     try {
       await api.patch(`/admin/kyc/${storeId}`, { status });
       setStores((prev) =>
         prev.map((s) => (s.id === storeId ? { ...s, kycStatus: status } : s))
       );
-      toast.success(`KYC marked as ${status}.`);
+      toast.success(status === "VERIFIED" ? "KYC approved!" : "KYC rejected.");
     } catch {
       toast.error("Failed to update KYC status.");
+    } finally {
+      setDecidingId(null);
     }
   };
 
   return (
     <div className="space-y-6">
-      <div className="flex items-center justify-between gap-4">
+      <div className="flex flex-wrap items-center justify-between gap-4">
         <div>
           <h1 className="font-display text-2xl font-bold text-[#0f172a] tracking-tight">
             KYC &amp; Identity Review
@@ -174,14 +180,20 @@ export default function AdminKycPage() {
                         <Button
                           size="sm"
                           variant="outline"
+                          disabled={decidingId === s.id || s.kycStatus === "VERIFIED"}
                           onClick={() => handleDecision(s.id, "VERIFIED")}
                         >
-                          <CheckCircle2 className="w-3.5 h-3.5 text-emerald-600" />
+                          {decidingId === s.id ? (
+                            <Loader2 className="w-3.5 h-3.5 animate-spin" />
+                          ) : (
+                            <CheckCircle2 className="w-3.5 h-3.5 text-emerald-600" />
+                          )}
                           <span>Approve</span>
                         </Button>
                         <Button
                           size="sm"
                           variant="outline"
+                          disabled={decidingId === s.id || s.kycStatus === "REJECTED"}
                           onClick={() => handleDecision(s.id, "REJECTED")}
                         >
                           <XCircle className="w-3.5 h-3.5 text-red-600" />

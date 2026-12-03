@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useState } from "react";
+import { toast } from "sonner";
 import { api } from "@/lib/api";
 import { formatCurrency } from "@/lib/utils";
 import { Card } from "@/components/ui/card";
@@ -47,6 +48,8 @@ export default function AdminPayoutsPage() {
       const res = await api.get(`/admin/payouts?type=${typeFilter}`);
       setTxs(res.data.data || []);
       setReconciliation(res.data.reconciliation || null);
+    } catch {
+      toast.error("Failed to load payouts.");
     } finally {
       setLoading(false);
     }
@@ -58,7 +61,7 @@ export default function AdminPayoutsPage() {
 
   return (
     <div className="space-y-6">
-      <div className="flex items-center justify-between gap-4">
+      <div className="flex flex-wrap items-center justify-between gap-4">
         <div>
           <h1 className="font-display text-2xl font-bold text-[#0f172a] tracking-tight">
             Payouts &amp; Financial Ledger

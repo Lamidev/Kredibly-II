@@ -6,6 +6,7 @@ import { AppError } from "../middleware/errorHandler";
 import { SubscriptionService } from "../services/subscription.service";
 import { PaymentGateway } from "../services/payment.gateway";
 import { PushService } from "../services/push.service";
+import { FulfillmentService } from "../services/fulfillment.service";
 
 const router = Router();
 router.use(requireAuth, requireAdmin);
@@ -232,7 +233,7 @@ router.get("/stores/:id", async (req: Request, res: Response, next: NextFunction
 router.patch("/stores/:id", async (req: Request, res: Response, next: NextFunction) => {
   try {
     const schema = z.object({
-      subscriptionTier: z.enum(["STARTER", "PRO", "BUSINESS"]).optional(),
+      subscriptionTier: z.enum(["STARTER", "STARTER_PLUS", "PRO", "BUSINESS"]).optional(),
       isActive: z.boolean().optional(),
       clearWithdrawalLock: z.boolean().optional(),
     });
@@ -245,7 +246,10 @@ router.patch("/stores/:id", async (req: Request, res: Response, next: NextFuncti
       where: { id: existing.id },
       data: {
         ...(body.subscriptionTier !== undefined
-          ? { subscriptionTier: body.subscriptionTier }
+          ? {
+              subscriptionTier: body.subscriptionTier,
+              ...(body.subscriptionTier === "STARTER" ? { subscriptionEnd: null } : {}),
+            }
           : {}),
         ...(body.isActive !== undefined ? { isActive: body.isActive } : {}),
         ...(body.clearWithdrawalLock ? { withdrawalLockedUntil: null } : {}),
@@ -335,10 +339,17 @@ router.patch("/orders/:id/status", async (req: Request, res: Response, next: Nex
       })
       .parse(req.body);
 
-    const updated = await prisma.order.update({
+    const existing = await prisma.order.findUnique({
       where: { id: req.params.id },
-      data: { orderStatus },
+      select: { id: true, storeId: true },
     });
+    if (!existing) throw new AppError("Order not found", 404);
+
+    const updated = await FulfillmentService.updateOrderStatus(
+      existing.storeId,
+      existing.id,
+      orderStatus
+    );
 
     return res.status(200).json({ success: true, data: updated });
   } catch (error) {
@@ -620,13 +631,30 @@ router.patch("/kyc/:storeId", async (req: Request, res: Response, next: NextFunc
       .object({ status: z.enum(["VERIFIED", "REJECTED", "PENDING", "UNVERIFIED"]) })
       .parse(req.body);
 
-    const updated = await prisma.store.update({
+    const existing = await prisma.store.findUnique({
       where: { id: req.params.storeId },
+      select: { id: true, name: true },
+    });
+    if (!existing) throw new AppError("Store not found", 404);
+
+    const updated = await prisma.store.update({
+      where: { id: existing.id },
       data: {
         kycStatus: status,
         kycVerifiedAt: status === "VERIFIED" ? new Date() : null,
       },
     });
+
+    if (status === "VERIFIED" || status === "REJECTED") {
+      PushService.sendStorePush(updated.id, {
+        title: status === "VERIFIED" ? "KYC Approved" : "KYC Rejected",
+        body:
+          status === "VERIFIED"
+            ? `${existing.name} is now KYC verified and ready for payouts.`
+            : `${existing.name} KYC needs another look. Check your Settings page.`,
+        url: "/dashboard/settings",
+      }).catch(() => {});
+    }
 
     return res.status(200).json({ success: true, data: updated });
   } catch (error) {

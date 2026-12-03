@@ -187,6 +187,35 @@ export default function AdminSubscriptionsPage() {
   const handleSavePlan = async (tier: TierKey) => {
     const plan = editingPlans[tier];
     if (!plan) return;
+    if (
+      !Number.isFinite(plan.monthlyPrice) ||
+      plan.monthlyPrice < 0 ||
+      !Number.isFinite(plan.annualPrice) ||
+      plan.annualPrice < 0
+    ) {
+      toast.error("Prices cannot be negative.");
+      return;
+    }
+    if (!Number.isInteger(plan.maxProducts) || plan.maxProducts < 1) {
+      toast.error("Max products must be at least 1.");
+      return;
+    }
+    if (
+      !Number.isInteger(plan.maxImagesPerProduct) ||
+      plan.maxImagesPerProduct < 1 ||
+      plan.maxImagesPerProduct > 10
+    ) {
+      toast.error("Max images must be 1–10.");
+      return;
+    }
+    if (
+      !Number.isFinite(plan.platformFeePercent) ||
+      plan.platformFeePercent < 0 ||
+      plan.platformFeePercent > 20
+    ) {
+      toast.error("Fee must be between 0% and 20%.");
+      return;
+    }
     setSavingTier(tier);
     try {
       await api.put(`/admin/subscriptions/plans/${tier}`, {
@@ -202,7 +231,7 @@ export default function AdminSubscriptionsPage() {
         allowOfferBanner: plan.allowOfferBanner,
         allowCustomDomain: plan.allowCustomDomain,
       });
-      toast.success(`${plan.name} updated.`);
+      toast.success("Plan updated.");
       await loadData();
     } catch (err: any) {
       toast.error(err.response?.data?.message || "Failed to update plan.");
@@ -376,13 +405,16 @@ export default function AdminSubscriptionsPage() {
                     </label>
                     <input
                       type="number"
+                      min={0}
                       value={draft.monthlyPrice}
-                      onChange={(e) =>
+                      onChange={(e) => {
+                        const val = Number(e.target.value);
+                        if (!Number.isFinite(val)) return;
                         setEditingPlans((prev) => ({
                           ...prev,
-                          [p.tier]: { ...draft, monthlyPrice: Number(e.target.value) },
-                        }))
-                      }
+                          [p.tier]: { ...draft, monthlyPrice: val },
+                        }));
+                      }}
                       className="mt-1 w-full px-2.5 py-1.5 rounded-lg border border-slate-200 bg-white font-mono"
                     />
                   </div>
@@ -392,13 +424,16 @@ export default function AdminSubscriptionsPage() {
                     </label>
                     <input
                       type="number"
+                      min={0}
                       value={draft.annualPrice}
-                      onChange={(e) =>
+                      onChange={(e) => {
+                        const val = Number(e.target.value);
+                        if (!Number.isFinite(val)) return;
                         setEditingPlans((prev) => ({
                           ...prev,
-                          [p.tier]: { ...draft, annualPrice: Number(e.target.value) },
-                        }))
-                      }
+                          [p.tier]: { ...draft, annualPrice: val },
+                        }));
+                      }}
                       className="mt-1 w-full px-2.5 py-1.5 rounded-lg border border-slate-200 bg-white font-mono"
                     />
                   </div>
@@ -408,13 +443,16 @@ export default function AdminSubscriptionsPage() {
                     </label>
                     <input
                       type="number"
+                      min={1}
                       value={draft.maxProducts}
-                      onChange={(e) =>
+                      onChange={(e) => {
+                        const val = Number(e.target.value);
+                        if (!Number.isFinite(val)) return;
                         setEditingPlans((prev) => ({
                           ...prev,
-                          [p.tier]: { ...draft, maxProducts: Number(e.target.value) },
-                        }))
-                      }
+                          [p.tier]: { ...draft, maxProducts: val },
+                        }));
+                      }}
                       className="mt-1 w-full px-2.5 py-1.5 rounded-lg border border-slate-200 bg-white font-mono"
                     />
                   </div>
@@ -427,15 +465,17 @@ export default function AdminSubscriptionsPage() {
                       min={1}
                       max={10}
                       value={draft.maxImagesPerProduct}
-                      onChange={(e) =>
+                      onChange={(e) => {
+                        const val = Number(e.target.value);
+                        if (!Number.isFinite(val)) return;
                         setEditingPlans((prev) => ({
                           ...prev,
                           [p.tier]: {
                             ...draft,
-                            maxImagesPerProduct: Number(e.target.value),
+                            maxImagesPerProduct: val,
                           },
-                        }))
-                      }
+                        }));
+                      }}
                       className="mt-1 w-full px-2.5 py-1.5 rounded-lg border border-slate-200 bg-white font-mono"
                     />
                   </div>
@@ -445,17 +485,21 @@ export default function AdminSubscriptionsPage() {
                     </label>
                     <input
                       type="number"
+                      min={0}
+                      max={20}
                       step="0.1"
                       value={draft.platformFeePercent}
-                      onChange={(e) =>
+                      onChange={(e) => {
+                        const val = Number(e.target.value);
+                        if (!Number.isFinite(val)) return;
                         setEditingPlans((prev) => ({
                           ...prev,
                           [p.tier]: {
                             ...draft,
-                            platformFeePercent: Number(e.target.value),
+                            platformFeePercent: val,
                           },
-                        }))
-                      }
+                        }));
+                      }}
                       className="mt-1 w-full px-2.5 py-1.5 rounded-lg border border-slate-200 bg-white font-mono"
                     />
                   </div>
