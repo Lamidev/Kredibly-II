@@ -29,8 +29,11 @@ OBJECT_KEY="kredibly-db-${TIMESTAMP}.sql.gz"
 TMP_FILE="/tmp/${OBJECT_KEY}"
 trap 'rm -f "$TMP_FILE"' EXIT
 
+# Strip Prisma-specific ?schema= query param that pg_dump rejects
+PG_URI="${DATABASE_URL%%\?*}"
+
 echo "[$(date -u +%FT%TZ)] Starting PostgreSQL backup..."
-pg_dump "$DATABASE_URL" --no-owner --no-acl | gzip -9 > "$TMP_FILE"
+pg_dump "$PG_URI" --no-owner --no-acl | gzip -9 > "$TMP_FILE"
 
 FILE_SIZE="$(du -h "$TMP_FILE" | cut -f1)"
 echo "[$(date -u +%FT%TZ)] Dump compressed (${FILE_SIZE}). Uploading ${OBJECT_KEY} to R2 bucket ${R2_BUCKET}..."
