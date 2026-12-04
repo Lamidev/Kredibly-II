@@ -117,7 +117,7 @@ export default function SuperAdminOverviewPage() {
               {formatCurrency(data.platformFeeRevenue)}
             </p>
             <p className="text-[11px] text-slate-500 mt-1">
-              Net transaction fees
+              Starter plan sales fees (1.5%)
             </p>
           </CardContent>
         </Card>

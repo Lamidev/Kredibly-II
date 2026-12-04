@@ -34,7 +34,11 @@ router.get("/overview", async (_req: Request, res: Response, next: NextFunction)
         _count: { id: true },
       }),
       prisma.transaction.aggregate({
-        where: { type: "SALE", status: "COMPLETED" },
+        where: {
+          type: "SALE",
+          status: "COMPLETED",
+          wallet: { store: { subscriptionTier: "STARTER" } },
+        },
         _sum: { platformFee: true },
       }),
       prisma.store.count({ where: { kycStatus: "PENDING" } }),
@@ -367,7 +371,7 @@ router.get("/payouts", async (req: Request, res: Response, next: NextFunction) =
   try {
     const type = String(req.query.type || "").trim();
 
-    const [transactions, walletTotals, paystackBalance] = await Promise.all([
+    const [transactions, walletTotals, paystackBalance, starterFeeAgg] = await Promise.all([
       prisma.transaction.findMany({
         where: {
           ...(type && type !== "ALL" ? { type } : {}),
@@ -398,6 +402,14 @@ router.get("/payouts", async (req: Request, res: Response, next: NextFunction) =
         },
       }),
       PaymentGateway.getAvailableGatewayBalance().catch(() => null),
+      prisma.transaction.aggregate({
+        where: {
+          type: "SALE",
+          status: "COMPLETED",
+          wallet: { store: { subscriptionTier: "STARTER" } },
+        },
+        _sum: { platformFee: true },
+      }),
     ]);
 
     const totalMerchantAvailable = Number(walletTotals._sum.availableBalance || 0);
@@ -408,6 +420,8 @@ router.get("/payouts", async (req: Request, res: Response, next: NextFunction) =
       paystackBalance !== null
         ? Math.round((paystackBalance - totalOwedToMerchants) * 100) / 100
         : null;
+    const totalSalesFeeProfit =
+      Math.round(Number(starterFeeAgg._sum.platformFee || 0) * 100) / 100;
 
     return res.status(200).json({
       success: true,
@@ -418,6 +432,7 @@ router.get("/payouts", async (req: Request, res: Response, next: NextFunction) =
         totalMerchantPending,
         totalOwedToMerchants,
         safePlatformBuffer,
+        totalSalesFeeProfit,
       },
     });
   } catch (error) {
