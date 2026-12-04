@@ -209,6 +209,22 @@ export class WalletService {
       });
     };
 
+    let verifiedAccountName = data.accountName;
+    if (PaymentGateway.isConfigured()) {
+      try {
+        const resolved = await PaymentGateway.resolveAccount(
+          data.accountNumber,
+          data.bankCode
+        );
+        verifiedAccountName = resolved.accountName;
+      } catch (err: any) {
+        throw new AppError(
+          err?.message || "Could not verify this bank account. Please check the bank and account number.",
+          400
+        );
+      }
+    }
+
     let lockedUntil: Date | undefined;
 
     if (isChangingExistingBank) {
@@ -236,7 +252,7 @@ export class WalletService {
         );
       }
 
-      const nameMatchesProfile = matchesReferenceName(data.accountName, [
+      const nameMatchesProfile = matchesReferenceName(verifiedAccountName, [
         existingStore.accountName,
         existingStore.kycVerifiedName,
         existingStore.owner?.fullName,
@@ -253,7 +269,7 @@ export class WalletService {
         bankName: data.bankName,
         bankCode: data.bankCode,
         accountNumber: data.accountNumber,
-        accountName: data.accountName,
+        accountName: verifiedAccountName,
         bankChangeOtpHash: null,
         bankChangeOtpExpires: null,
         ...(lockedUntil ? { withdrawalLockedUntil: lockedUntil } : {}),
@@ -287,7 +303,7 @@ export class WalletService {
     if (lockedUntil) {
       PushService.sendAdminPush({
         title: "Bank Changed (Name Mismatch)",
-        body: `${existingStore.name} switched bank to ${data.accountName} (${data.bankName}). 24h lock applied.`,
+        body: `${existingStore.name} switched bank to ${verifiedAccountName} (${data.bankName}). 24h lock applied.`,
         url: `/admin/stores/${existingStore.id}`,
       }).catch(() => {});
     }

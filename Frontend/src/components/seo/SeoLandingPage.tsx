@@ -128,7 +128,9 @@ export function SeoLandingPage({
     <div className="min-h-screen bg-[#FAF9F5] text-[#090D16] selection:bg-[#2e1065] selection:text-white">
       <script
         type="application/ld+json"
-        dangerouslySetInnerHTML={{ __html: JSON.stringify(structuredData) }}
+        dangerouslySetInnerHTML={{
+          __html: JSON.stringify(structuredData).replace(/</g, "\\u003c"),
+        }}
       />
 
       {/* Top Navigation */}
