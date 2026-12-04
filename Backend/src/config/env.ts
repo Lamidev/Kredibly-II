@@ -32,3 +32,14 @@ export const ENV = {
   PREMBLY_API_KEY: process.env.PREMBLY_API_KEY || "",
   PREMBLY_BASE_URL: process.env.PREMBLY_BASE_URL || "https://api.prembly.com",
 };
+
+if (
+  ENV.NODE_ENV === "production" &&
+  (!process.env.JWT_SECRET ||
+    process.env.JWT_SECRET === "kredibly_dev_super_secret_jwt_key_2026" ||
+    process.env.JWT_SECRET.trim().length < 16)
+) {
+  throw new Error(
+    "FATAL: JWT_SECRET must be configured with a strong secret (>= 16 chars) in production."
+  );
+}

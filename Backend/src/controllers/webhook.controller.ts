@@ -1,10 +1,28 @@
 import { Request, Response, NextFunction } from "express";
-import crypto from "crypto";
 import { ENV } from "../config/env";
+import { prisma } from "../config/db";
 import { OrderService } from "../services/order.service";
 import { NombaService } from "../services/nomba.service";
 import { PaystackService } from "../services/paystack.service";
 import { SubscriptionService } from "../services/subscription.service";
+
+async function getExpectedAmountNaira(reference: string): Promise<number | null> {
+  if (reference.startsWith("SUB-")) {
+    const payment = await prisma.subscriptionPayment.findUnique({
+      where: { reference },
+      select: { amount: true },
+    });
+    return payment ? Number(payment.amount) : null;
+  }
+
+  const order = await prisma.order.findFirst({
+    where: {
+      OR: [{ paymentRef: reference }, { orderNumber: reference }],
+    },
+    select: { totalAmount: true },
+  });
+  return order ? Number(order.totalAmount) : null;
+}
 
 export class WebhookController {
   static async handleNomba(
@@ -40,6 +58,12 @@ export class WebhookController {
       }
 
       if (reference) {
+        const expectedAmount = await getExpectedAmountNaira(reference);
+        if (!expectedAmount || expectedAmount <= 0) {
+          console.warn(`⚠️ Nomba webhook ignored for unknown reference: ${reference}`);
+          return res.status(200).json({ status: "ignored" });
+        }
+
         const hasNombaSecret = Boolean(
           ENV.NOMBA_WEBHOOK_SECRET || ENV.NOMBA_PRIVATE_KEY
         );
@@ -48,16 +72,22 @@ export class WebhookController {
           Boolean(signature && hasNombaSecret) &&
           NombaService.verifyWebhookSignature(signature!, payload);
 
-        // Verify either by HMAC signature OR by querying Nomba API directly for the virtual account payment
+        const webhookPaidAmount = Number(
+          tx.transactionAmount ?? tx.amount ?? data.amount ?? 0
+        );
+        const webhookAmountOk =
+          !webhookPaidAmount || webhookPaidAmount >= expectedAmount - 1;
+
+        // Verify either by HMAC signature (with amount check) OR by querying Nomba API directly for the EXACT expected amount
         let apiVerified = false;
         if (!sigValid && (reference.startsWith("KRD-") || reference.startsWith("SUB-NB-"))) {
           apiVerified = await NombaService.verifyVirtualAccountPayment(
             reference,
-            1
+            expectedAmount
           );
         }
 
-        if (sigValid || apiVerified || ENV.NODE_ENV !== "production") {
+        if ((sigValid && webhookAmountOk) || apiVerified || ENV.NODE_ENV !== "production") {
           console.log(
             `⚡ Processing verified Nomba payment webhook for ref: ${reference}`
           );
@@ -68,7 +98,7 @@ export class WebhookController {
           }
         } else {
           console.warn(
-            `⚠️ Nomba webhook for ${reference} could not be verified by signature or API lookup`
+            `⚠️ Nomba webhook for ${reference} rejected (signature/amount mismatch)`
           );
         }
       }
@@ -104,6 +134,22 @@ export class WebhookController {
       if (body.event === "charge.success") {
         const reference: string | undefined = body.data?.reference;
         if (reference) {
+          const currency = String(body.data?.currency || "NGN").toUpperCase();
+          const paidNaira = Number(body.data?.amount || 0) / 100;
+          const expectedAmount = await getExpectedAmountNaira(reference);
+
+          if (currency !== "NGN") {
+            console.warn(`⚠️ Paystack webhook currency mismatch (${currency}) for ref: ${reference}`);
+            return res.status(200).json({ status: "ignored" });
+          }
+
+          if (!expectedAmount || paidNaira < expectedAmount - 1) {
+            console.warn(
+              `⚠️ Paystack webhook underpayment/unknown ref rejected: ${reference} (paid ₦${paidNaira}, expected ₦${expectedAmount})`
+            );
+            return res.status(200).json({ status: "ignored" });
+          }
+
           console.log(
             `⚡ Processing verified Paystack payment webhook for ref: ${reference}`
           );

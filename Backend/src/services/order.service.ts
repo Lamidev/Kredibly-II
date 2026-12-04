@@ -720,6 +720,23 @@ export class OrderService {
       }
     }
 
-    return order;
+    // Mask sensitive customer PII on unauthenticated receipt lookups
+    const maskPhone = (phone?: string | null) => {
+      if (!phone) return "";
+      const clean = phone.trim();
+      if (clean.length < 7) return "***";
+      return `${clean.slice(0, 4)}****${clean.slice(-3)}`;
+    };
+
+    return {
+      ...order,
+      customer: order.customer
+        ? {
+            ...order.customer,
+            phoneNumber: maskPhone(order.customer.phoneNumber),
+            address: order.customer.address ? "Delivery address on file" : null,
+          }
+        : order.customer,
+    };
   }
 }

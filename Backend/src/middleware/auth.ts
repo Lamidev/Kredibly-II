@@ -49,8 +49,11 @@ export const requireAuth = async (
       throw new AppError("User account not found or has been removed.", 401);
     }
 
-    // Default to the first store if merchant has one
-    const activeStoreId = decoded.storeId || user.stores[0]?.id;
+    // Only honor decoded.storeId if it actually belongs to this authenticated user
+    const ownedStore = decoded.storeId
+      ? user.stores.find((s) => s.id === decoded.storeId)
+      : undefined;
+    const activeStoreId = ownedStore?.id || user.stores[0]?.id;
 
     req.user = {
       id: user.id,

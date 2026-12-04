@@ -22,6 +22,6 @@ router.get("/check-slug", AuthController.checkSlug);
 
 // Authenticated merchant endpoints
 router.get("/me", requireAuth, AuthController.getMe);
-router.put("/bank-details", requireAuth, AuthController.updateBankDetails);
+router.put("/bank-details", requireAuth, authLimiter, AuthController.updateBankDetails);
 
 export default router;
