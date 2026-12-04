@@ -12,7 +12,7 @@ const withdrawAmountSchema = z.object({
   amount: z.coerce
     .number()
     .finite("Enter a valid withdrawal amount")
-    .min(1000, "Minimum withdrawal amount is ₦1,000"),
+    .min(110, "Minimum withdrawal amount is ₦110 (₦100 net after ₦10 transfer fee)"),
 });
 
 const withdrawExecuteSchema = withdrawAmountSchema.extend({
