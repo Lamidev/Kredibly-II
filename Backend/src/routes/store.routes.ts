@@ -354,6 +354,160 @@ router.post("/push-test", async (req: Request, res: Response, next: NextFunction
   }
 });
 
+router.get("/analytics", async (req: Request, res: Response, next: NextFunction) => {
+  try {
+    const storeId = req.storeId!;
+    const days = Number(req.query.days) === 30 ? 30 : 7;
+
+    const now = Date.now();
+    const sinceDate = new Date(now - days * 24 * 60 * 60 * 1000);
+    const watSinceStr = new Date(sinceDate.getTime() + 60 * 60 * 1000)
+      .toISOString()
+      .slice(0, 10);
+
+    const monthStart = new Date();
+    monthStart.setDate(1);
+    monthStart.setHours(0, 0, 0, 0);
+
+    const [
+      metricsAgg,
+      paidOrdersCount,
+      unpaidCheckoutsCount,
+      paidOrderItems,
+      topViewedProducts,
+      starterFeeAgg,
+      storeMeta,
+    ] = await Promise.all([
+      prisma.storeDailyMetric.aggregate({
+        where: { storeId, date: { gte: watSinceStr } },
+        _sum: { storeViews: true, productViews: true, checkoutStarts: true },
+      }),
+      prisma.order.count({
+        where: { storeId, paymentStatus: "PAID", createdAt: { gte: sinceDate } },
+      }),
+      prisma.order.count({
+        where: {
+          storeId,
+          paymentStatus: "UNPAID",
+          orderStatus: "PENDING",
+          createdAt: { gte: new Date(now - 14 * 24 * 60 * 60 * 1000) },
+        },
+      }),
+      prisma.orderItem.findMany({
+        where: {
+          order: { storeId, paymentStatus: "PAID", createdAt: { gte: sinceDate } },
+        },
+        select: {
+          productId: true,
+          productTitle: true,
+          quantity: true,
+          subtotal: true,
+          product: { select: { images: true, slug: true, viewCount: true } },
+        },
+      }),
+      prisma.product.findMany({
+        where: { storeId, isActive: true },
+        orderBy: [{ viewCount: "desc" }, { createdAt: "desc" }],
+        take: 5,
+        select: {
+          id: true,
+          title: true,
+          slug: true,
+          images: true,
+          basePrice: true,
+          viewCount: true,
+        },
+      }),
+      prisma.transaction.aggregate({
+        where: {
+          wallet: { storeId },
+          type: "SALE",
+          status: "COMPLETED",
+          createdAt: { gte: monthStart },
+        },
+        _sum: { platformFee: true },
+      }),
+      prisma.store.findUnique({
+        where: { id: storeId },
+        select: { subscriptionTier: true },
+      }),
+    ]);
+
+    const boughtMap = new Map<
+      string,
+      {
+        productId: string;
+        title: string;
+        slug: string;
+        image: string | null;
+        unitsSold: number;
+        revenue: number;
+        views: number;
+      }
+    >();
+
+    for (const item of paidOrderItems) {
+      const existing = boughtMap.get(item.productId) || {
+        productId: item.productId,
+        title: item.productTitle,
+        slug: item.product?.slug || "",
+        image: item.product?.images?.[0] || null,
+        unitsSold: 0,
+        revenue: 0,
+        views: item.product?.viewCount || 0,
+      };
+      existing.unitsSold += item.quantity;
+      existing.revenue += Number(item.subtotal || 0);
+      boughtMap.set(item.productId, existing);
+    }
+
+    const topBought = Array.from(boughtMap.values())
+      .sort((a, b) => b.unitsSold - a.unitsSold || b.revenue - a.revenue)
+      .slice(0, 5);
+
+    const topViewed = topViewedProducts
+      .filter((p) => p.viewCount > 0)
+      .map((p) => ({
+        productId: p.id,
+        title: p.title,
+        slug: p.slug,
+        image: p.images?.[0] || null,
+        price: Number(p.basePrice),
+        views: p.viewCount,
+        unitsSold: boughtMap.get(p.id)?.unitsSold || 0,
+      }));
+
+    const storeViews = metricsAgg._sum.storeViews || 0;
+    const productViews = metricsAgg._sum.productViews || 0;
+    const checkoutStarts = metricsAgg._sum.checkoutStarts || 0;
+    const conversionRate =
+      storeViews > 0
+        ? Math.min(100, Math.round((paidOrdersCount / storeViews) * 1000) / 10)
+        : 0;
+
+    return res.status(200).json({
+      success: true,
+      data: {
+        days,
+        storeViews,
+        productViews,
+        checkoutStarts,
+        paidOrders: paidOrdersCount,
+        unpaidCheckoutsCount,
+        conversionRate,
+        topBought,
+        topViewed,
+        starterFeesPaidThisMonth:
+          storeMeta?.subscriptionTier === "STARTER"
+            ? Math.round(Number(starterFeeAgg._sum.platformFee || 0) * 100) / 100
+            : 0,
+      },
+    });
+  } catch (error) {
+    next(error);
+  }
+});
+
 router.delete("/push-subscribe", async (req: Request, res: Response, next: NextFunction) => {
   try {
     const { endpoint } = z.object({ endpoint: z.string().url() }).parse(req.body);

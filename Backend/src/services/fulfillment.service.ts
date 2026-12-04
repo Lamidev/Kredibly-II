@@ -9,11 +9,19 @@ export class FulfillmentService {
    */
   static async getStoreOrders(
     storeId: string,
-    query?: { status?: string; search?: string }
+    query?: { status?: string; search?: string; tab?: string }
   ) {
-    const whereClause: any = { storeId, paymentStatus: "PAID" };
+    const isUnpaidTab = query?.tab === "unpaid";
+    const whereClause: any = isUnpaidTab
+      ? {
+          storeId,
+          paymentStatus: "UNPAID",
+          orderStatus: "PENDING",
+          createdAt: { gte: new Date(Date.now() - 14 * 24 * 60 * 60 * 1000) },
+        }
+      : { storeId, paymentStatus: "PAID" };
 
-    if (query?.status && query.status !== "ALL") {
+    if (!isUnpaidTab && query?.status && query.status !== "ALL") {
       whereClause.orderStatus = query.status as OrderStatus;
     }
 

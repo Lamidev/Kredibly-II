@@ -2,6 +2,7 @@
 
 import { useState, useMemo, useEffect } from "react";
 import Link from "next/link";
+import { api } from "@/lib/api";
 import { useCartStore } from "@/store/useCartStore";
 import { trackEvent } from "@/lib/analytics";
 import { StorefrontHeader } from "@/components/storefront/StorefrontHeader";
@@ -55,6 +56,21 @@ export function ProductDetailClient({
     : product.stockQuantity;
 
   const isSoldOut = maxStock <= 0;
+
+  // Real product view beacon (30-min session deduplication)
+  useEffect(() => {
+    if (typeof window === "undefined") return;
+    const key = `kredibly_pv_${store.slug}_${product.slug}`;
+    const last = Number(sessionStorage.getItem(key) || 0);
+    if (Date.now() - last < 30 * 60 * 1000) return;
+    sessionStorage.setItem(key, String(Date.now()));
+    api
+      .post(`/public/stores/${store.slug}/track-view`, {
+        type: "product",
+        productSlug: product.slug,
+      })
+      .catch(() => {});
+  }, [store.slug, product.slug]);
 
   // GA4 e-commerce: view_item
   useEffect(() => {

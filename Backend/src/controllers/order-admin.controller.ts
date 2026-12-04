@@ -8,8 +8,13 @@ export class OrderAdminController {
       const storeId = req.storeId!;
       const status = req.query.status as string | undefined;
       const search = req.query.search as string | undefined;
+      const tab = req.query.tab as string | undefined;
 
-      const orders = await FulfillmentService.getStoreOrders(storeId, { status, search });
+      const orders = await FulfillmentService.getStoreOrders(storeId, {
+        status,
+        search,
+        tab,
+      });
 
       return res.status(200).json({
         success: true,

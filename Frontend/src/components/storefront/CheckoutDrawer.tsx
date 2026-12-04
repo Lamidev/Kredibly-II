@@ -157,13 +157,21 @@ export function CheckoutDrawer({
   const shouldChargeGatewayFee =
     basePayable > 0 &&
     (subscriptionTier === "STARTER" || passFeeToCustomer !== false);
-  const processingFee = !shouldChargeGatewayFee
+  const rawProcessingFee = !shouldChargeGatewayFee
     ? 0
     : basePayable < 2462.5
-    ? Math.ceil((basePayable / (1 - 0.015) - basePayable) * 100) / 100
+    ? basePayable / (1 - 0.015) - basePayable
+    : Math.min(2000, (basePayable + 100) / (1 - 0.015) - basePayable);
+  const processingFee = !shouldChargeGatewayFee
+    ? 0
     : Math.min(
         2000,
-        Math.ceil(((basePayable + 100) / (1 - 0.015) - basePayable) * 100) / 100
+        Math.max(
+          5,
+          Math.round(
+            (Math.ceil((basePayable + rawProcessingFee) / 5) * 5 - basePayable) * 100
+          ) / 100
+        )
       );
   const totalDue = basePayable + processingFee;
 

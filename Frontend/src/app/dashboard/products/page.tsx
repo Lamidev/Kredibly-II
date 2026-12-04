@@ -28,6 +28,10 @@ import {
   EyeOff,
   Search,
   SlidersHorizontal,
+  Share2,
+  Copy,
+  Check,
+  MessageCircle,
 } from "lucide-react";
 import { Card, CardContent } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
@@ -106,6 +110,13 @@ export default function ProductsPage() {
   const [editingProduct, setEditingProduct] = useState<Product | null>(null);
   const [deleteTarget, setDeleteTarget] = useState<Product | null>(null);
   const [deleting, setDeleting] = useState(false);
+  const [shareProduct, setShareProduct] = useState<{
+    title: string;
+    slug: string;
+    basePrice: number | string;
+    image?: string;
+  } | null>(null);
+  const [copiedShare, setCopiedShare] = useState(false);
   const [existingImages, setExistingImages] = useState<string[]>([]);
   const [maxImages, setMaxImages] = useState(2);
   const [maxProducts, setMaxProducts] = useState<number>(() => {
@@ -531,15 +542,24 @@ export default function ProductsPage() {
 
       if (editingProduct) {
         await api.put(`/products/${editingProduct.id}`, payload);
-        toast.success("Product updated successfully!");
+        toast.success("Product updated!");
       } else {
         const isFirstProduct = products.length === 0;
-        await api.post("/products", payload);
+        const res = await api.post("/products", payload);
+        const created = res.data?.data;
         if (isFirstProduct) {
           trackEvent("first_product_added");
         }
         trackEvent("product_created", { is_first: isFirstProduct });
-        toast.success("Product published to your store!");
+        toast.success("Product published!");
+        if (created?.slug) {
+          setShareProduct({
+            title: created.title || payload.title,
+            slug: created.slug,
+            basePrice: created.basePrice ?? payload.basePrice,
+            image: created.images?.[0] || finalImages?.[0],
+          });
+        }
       }
 
       resetForm();
@@ -749,6 +769,28 @@ export default function ProductsPage() {
           <span>{!loading && isAtProductLimit ? "Limit Reached" : "Add Product"}</span>
         </Button>
       </div>
+
+      {/* Quiet Nudge when nearing free Starter product limit (80%+) */}
+      {!loading &&
+        !isAtProductLimit &&
+        store?.subscriptionTier === "STARTER" &&
+        maxProducts > 0 &&
+        products.length >= Math.ceil(maxProducts * 0.8) && (
+          <div className="rounded-xl border border-purple-200/80 bg-[#f5f3ff]/70 px-4 py-2.5 flex flex-wrap items-center justify-between gap-2 text-xs">
+            <span className="text-[#2e1065]">
+              <strong>
+                {products.length} of {maxProducts}
+              </strong>{" "}
+              free products used — upgrade to Starter Plus for 50 products &amp; 0% sales fee.
+            </span>
+            <Link
+              href="/dashboard/billing"
+              className="font-bold text-[#2e1065] hover:underline shrink-0"
+            >
+              View Plans →
+            </Link>
+          </div>
+        )}
 
       {/* Plan Limit Reached Notice */}
       {!loading && isAtProductLimit && (
@@ -1858,6 +1900,104 @@ export default function ProductsPage() {
         }}
         onReset={resetFilters}
       />
+
+      {/* 1-Tap Share Product Modal right after publishing */}
+      {shareProduct && store?.slug && (() => {
+        const productUrl = `https://${store.slug}.kredibly.shop/p/${shareProduct.slug}`;
+        const shareCaption = `New Arrival: ${shareProduct.title} — ${formatCurrency(shareProduct.basePrice)}. Order directly here: ${productUrl}`;
+        return (
+          <div className="fixed inset-0 z-50 bg-slate-950/45 backdrop-blur-[2px] flex items-center justify-center p-4">
+            <div className="bg-white border border-slate-200 rounded-2xl p-5 sm:p-6 max-w-md w-full shadow-2xl space-y-4">
+              <div className="flex items-start justify-between gap-3">
+                <div className="flex items-center gap-2.5">
+                  <div className="w-9 h-9 rounded-full bg-emerald-50 border border-emerald-200 flex items-center justify-center text-emerald-600 shrink-0">
+                    <Share2 className="w-4 h-4" />
+                  </div>
+                  <div>
+                    <h3 className="font-display text-base font-bold text-[#0f172a]">
+                      Your product is live!
+                    </h3>
+                    <p className="text-xs text-slate-500">
+                      Share it on WhatsApp Status or Instagram to get orders.
+                    </p>
+                  </div>
+                </div>
+                <button
+                  type="button"
+                  onClick={() => setShareProduct(null)}
+                  className="p-1.5 rounded-full hover:bg-slate-100 text-slate-500 cursor-pointer"
+                >
+                  <X className="w-4 h-4" />
+                </button>
+              </div>
+
+              <div className="flex items-center gap-3 p-3 rounded-xl bg-slate-50 border border-slate-200">
+                {shareProduct.image ? (
+                  <img
+                    src={getImageUrl(shareProduct.image)}
+                    alt={shareProduct.title}
+                    className="w-12 h-12 rounded-lg object-cover border border-slate-200 shrink-0"
+                  />
+                ) : (
+                  <div className="w-12 h-12 rounded-lg bg-slate-200 flex items-center justify-center text-slate-500 shrink-0">
+                    <Package className="w-5 h-5" />
+                  </div>
+                )}
+                <div className="min-w-0">
+                  <p className="text-xs font-bold text-[#0f172a] truncate">
+                    {shareProduct.title}
+                  </p>
+                  <p className="text-xs font-extrabold text-[#2e1065]">
+                    {formatCurrency(shareProduct.basePrice)}
+                  </p>
+                  <p className="text-[11px] font-mono text-slate-500 truncate">
+                    {store.slug}.kredibly.shop/p/{shareProduct.slug}
+                  </p>
+                </div>
+              </div>
+
+              <div className="p-3 rounded-xl bg-slate-50 border border-slate-200 text-xs text-slate-700 leading-relaxed break-words">
+                {shareCaption}
+              </div>
+
+              <div className="flex flex-col sm:flex-row gap-2">
+                <a
+                  href={`https://wa.me/?text=${encodeURIComponent(shareCaption)}`}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="flex-1 inline-flex items-center justify-center gap-1.5 px-4 py-2.5 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold transition"
+                >
+                  <MessageCircle className="w-4 h-4" />
+                  <span>Share on WhatsApp</span>
+                </a>
+                <Button
+                  type="button"
+                  variant="outline"
+                  onClick={() => {
+                    navigator.clipboard.writeText(shareCaption);
+                    setCopiedShare(true);
+                    toast.success("Copied!");
+                    setTimeout(() => setCopiedShare(false), 2000);
+                  }}
+                  className="flex-1 text-xs"
+                >
+                  {copiedShare ? (
+                    <>
+                      <Check className="w-3.5 h-3.5 text-emerald-600" />
+                      <span>Copied</span>
+                    </>
+                  ) : (
+                    <>
+                      <Copy className="w-3.5 h-3.5" />
+                      <span>Copy Link &amp; Caption</span>
+                    </>
+                  )}
+                </Button>
+              </div>
+            </div>
+          </div>
+        );
+      })()}
 
       <ConfirmDialog
         open={Boolean(deleteTarget)}
