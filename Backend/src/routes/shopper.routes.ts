@@ -620,6 +620,7 @@ router.post(
 router.put(
   "/profile",
   requireShopperAuth,
+  shopperAuthLimiter,
   async (req: Request & { shopper?: { customerId: string; storeId: string } }, res, next) => {
     try {
       const data = z
@@ -627,7 +628,13 @@ router.put(
           code: z.string().trim().regex(/^\d{6}$/, "6-digit confirmation code is required"),
           fullName: z.string().trim().min(2).max(120).optional(),
           email: z.string().trim().email().optional(),
-          newPassword: z.string().min(6).optional(),
+          newPassword: z
+            .string()
+            .min(8, "Password must be at least 8 characters")
+            .regex(/[A-Z]/, "Password must include an uppercase letter")
+            .regex(/[a-z]/, "Password must include a lowercase letter")
+            .regex(/\d/, "Password must include a number")
+            .optional(),
         })
         .parse(req.body);
 
@@ -650,7 +657,27 @@ router.put(
         profileOtpExpires: null,
       };
       if (data.fullName) updateData.fullName = data.fullName;
-      if (data.email) updateData.email = data.email.toLowerCase();
+      if (data.email) {
+        const cleanEmail = data.email.toLowerCase();
+        if (await isDisposableEmail(cleanEmail)) {
+          throw new AppError(
+            "Temporary or disposable email addresses are not allowed.",
+            400
+          );
+        }
+        const collision = await prisma.customer.findFirst({
+          where: {
+            storeId: customer.storeId,
+            email: cleanEmail,
+            id: { not: customer.id },
+          },
+          select: { id: true },
+        });
+        if (collision) {
+          throw new AppError("This email is already used by another account on this store.", 400);
+        }
+        updateData.email = cleanEmail;
+      }
       if (data.newPassword) {
         updateData.passwordHash = await bcrypt.hash(data.newPassword, 10);
       }

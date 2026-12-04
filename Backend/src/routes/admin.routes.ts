@@ -273,9 +273,12 @@ router.delete("/stores/:id", async (req: Request, res: Response, next: NextFunct
   try {
     const existing = await prisma.store.findUnique({
       where: { id: req.params.id },
-      select: { id: true, ownerId: true },
+      select: { id: true, ownerId: true, owner: { select: { role: true } } },
     });
     if (!existing) throw new AppError("Store not found", 404);
+    if (existing.owner.role === "ADMIN") {
+      throw new AppError("Cannot delete a store owned by a Super Admin account.", 403);
+    }
 
     await prisma.user.delete({ where: { id: existing.ownerId } });
     return res.status(200).json({ success: true, message: "Merchant account and store deleted" });

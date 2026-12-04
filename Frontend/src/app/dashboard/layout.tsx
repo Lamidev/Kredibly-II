@@ -38,16 +38,32 @@ export default function DashboardLayout({
         : null;
     if (!token) {
       router.replace("/login");
-    } else {
-      setChecking(false);
-      api
-        .get("/auth/me")
-        .then((res) => {
-          const primaryStore = res.data?.data?.stores?.[0];
-          if (primaryStore) updateStore(primaryStore);
-        })
-        .catch(() => {});
+      return;
     }
+
+    let cancelled = false;
+    api
+      .get("/auth/me")
+      .then((res) => {
+        if (cancelled) return;
+        const primaryStore = res.data?.data?.stores?.[0];
+        if (primaryStore) updateStore(primaryStore);
+        setChecking(false);
+      })
+      .catch((err) => {
+        if (cancelled) return;
+        if (err?.response?.status === 401 || err?.response?.status === 403) {
+          localStorage.removeItem("kredibly_auth_token");
+          router.replace("/login");
+        } else {
+          // Transient network error: allow shell to render so offline/retry states still work
+          setChecking(false);
+        }
+      });
+
+    return () => {
+      cancelled = true;
+    };
   }, [initialize, router, updateStore]);
 
   // Show prompt banner when browser notifications haven't been activated yet
