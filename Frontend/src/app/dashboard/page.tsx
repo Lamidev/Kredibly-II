@@ -534,14 +534,14 @@ export default function DashboardPage() {
       {/* Store Activity & Top Products (Live Traffic + Best Sellers) */}
       {analytics && (
         <Card>
-          <CardHeader className="border-b border-slate-100 pb-3.5 flex flex-wrap items-center justify-between gap-3 space-y-0">
-            <div>
-              <CardTitle className="text-sm sm:text-base">Store Activity</CardTitle>
-              <CardDescription className="text-xs">
+          <CardHeader className="border-b border-slate-100 pb-4 flex flex-row items-center justify-between gap-3 space-y-0">
+            <div className="min-w-0">
+              <CardTitle>Store Activity</CardTitle>
+              <CardDescription>
                 Real visitor traffic and best-performing products.
               </CardDescription>
             </div>
-            <div className="inline-flex items-center p-0.5 rounded-lg bg-slate-100 border border-slate-200 text-xs">
+            <div className="inline-flex items-center p-0.5 rounded-lg bg-slate-100 border border-slate-200 text-xs shrink-0">
               {([7, 30] as const).map((d) => (
                 <button
                   key={d}

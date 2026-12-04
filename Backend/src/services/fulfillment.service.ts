@@ -17,7 +17,7 @@ export class FulfillmentService {
           storeId,
           paymentStatus: "UNPAID",
           orderStatus: "PENDING",
-          createdAt: { gte: new Date(Date.now() - 14 * 24 * 60 * 60 * 1000) },
+          createdAt: { gte: new Date(Date.now() - 48 * 60 * 60 * 1000) },
         }
       : { storeId, paymentStatus: "PAID" };
 
