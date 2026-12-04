@@ -28,7 +28,10 @@ import {
   RotateCcw,
   AlertCircle,
   ChevronRight,
+  Copy,
+  Check,
 } from "lucide-react";
+import { useAuthStore } from "@/store/useAuthStore";
 import { Card, CardContent } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
@@ -68,8 +71,10 @@ interface Order {
 
 export default function OrdersPage() {
   const router = useRouter();
+  const { store } = useAuthStore();
 
   const [orders, setOrders] = useState<Order[]>([]);
+  const [unpaidOrders, setUnpaidOrders] = useState<Order[]>([]);
   const [loading, setLoading] = useState(true);
   const [refreshing, setRefreshing] = useState(false);
   const [activeTab, setActiveTab] = useState("ALL");
@@ -78,6 +83,7 @@ export default function OrdersPage() {
   const PAGE_SIZE = 10;
   const [actionLoadingId, setActionLoadingId] = useState<string | null>(null);
   const [selectedOrder, setSelectedOrder] = useState<Order | null>(null);
+  const [copiedRider, setCopiedRider] = useState(false);
   const [pendingOrderAction, setPendingOrderAction] = useState<{
     orderId: string;
     status: string;
@@ -91,13 +97,23 @@ export default function OrdersPage() {
   const fetchOrders = async (isRefresh = false) => {
     if (isRefresh) setRefreshing(true);
     try {
-      const res = await api.get("/orders");
-      const list: Order[] = res.data.data || [];
+      const [paidRes, unpaidRes] = await Promise.all([
+        api.get("/orders"),
+        api.get("/orders?tab=unpaid").catch(() => ({ data: { data: [] } })),
+      ]);
+      const list: Order[] = paidRes.data.data || [];
       setOrders(list);
-      const orderParam =
+      setUnpaidOrders(unpaidRes.data?.data || []);
+
+      const params =
         typeof window !== "undefined"
-          ? new URLSearchParams(window.location.search).get("order")
+          ? new URLSearchParams(window.location.search)
           : null;
+      const orderParam = params?.get("order");
+      const tabParam = params?.get("tab");
+      if (!isRefresh && tabParam === "unpaid") {
+        setActiveTab("UNPAID");
+      }
       if (selectedOrder) {
         const updated = list.find((o) => o.id === selectedOrder.id) || null;
         setSelectedOrder(updated);
@@ -219,6 +235,41 @@ export default function OrdersPage() {
       `Hi ${order.customer.fullName}! Thank you for your order #${order.orderNumber}. I'm following up regarding your delivery!`
     );
     return `https://wa.me/${intl}?text=${msg}`;
+  };
+
+  const getUnpaidWhatsAppLink = (order: Order) => {
+    const intl = formatWhatsAppNumber(order.customer.phoneNumber);
+    const itemsText = order.items
+      .map((i) => `${i.quantity}x ${i.productTitle}`)
+      .join(", ");
+    const storeLink = store?.slug
+      ? `https://${store.slug}.kredibly.shop`
+      : "our store";
+    const msg = encodeURIComponent(
+      `Hi ${order.customer.fullName}, I noticed you tried to order ${itemsText} (${formatCurrency(order.totalAmount)}) from ${store?.name || "our store"} earlier. Did you have any issue with payment? Happy to help you complete it here: ${storeLink}`
+    );
+    return `https://wa.me/${intl}?text=${msg}`;
+  };
+
+  const handleCopyForRider = (order: Order) => {
+    const itemsList = order.items
+      .map(
+        (i) =>
+          `• ${i.quantity}x ${i.productTitle}${i.variantName ? ` (${i.variantName})` : ""}`
+      )
+      .join("\n");
+    const addressLine = [
+      order.customer.address,
+      order.customer.city,
+      order.customer.state,
+    ]
+      .filter(Boolean)
+      .join(", ");
+    const text = `DELIVERY DETAILS (#${order.orderNumber})\nRecipient: ${order.customer.fullName}\nPhone: ${order.customer.phoneNumber}\nAddress: ${addressLine}\nItems:\n${itemsList}`;
+    navigator.clipboard.writeText(text);
+    setCopiedRider(true);
+    toast.success("Copied for rider!");
+    setTimeout(() => setCopiedRider(false), 2000);
   };
 
   if (selectedOrder) {
@@ -501,9 +552,30 @@ export default function OrdersPage() {
         {/* Customer & Delivery Destination BELOW Items Ordered (with Contact Actions at bottom) */}
         <Card>
           <CardContent className="p-5 sm:p-6 space-y-4 text-xs">
-            <p className="font-bold uppercase tracking-wider text-slate-400 text-[10.5px]">
-              Customer &amp; Delivery Destination
-            </p>
+            <div className="flex flex-wrap items-center justify-between gap-2">
+              <p className="font-bold uppercase tracking-wider text-slate-400 text-[10.5px]">
+                Customer &amp; Delivery Destination
+              </p>
+              <Button
+                type="button"
+                variant="outline"
+                size="sm"
+                onClick={() => handleCopyForRider(selectedOrder)}
+                className="h-7 px-2.5 text-[11px]"
+              >
+                {copiedRider ? (
+                  <>
+                    <Check className="w-3.5 h-3.5 text-emerald-600" />
+                    <span>Copied</span>
+                  </>
+                ) : (
+                  <>
+                    <Copy className="w-3.5 h-3.5 text-[#2e1065]" />
+                    <span>Copy for Rider</span>
+                  </>
+                )}
+              </Button>
+            </div>
             <div className="space-y-2.5">
               <div className="flex items-center gap-2.5">
                 <User className="w-4 h-4 text-[#2e1065] shrink-0" />
@@ -596,7 +668,18 @@ export default function OrdersPage() {
     { id: "SHIPPED", label: `Shipped (${shippedCount})` },
     { id: "DELIVERED", label: `Delivered (${deliveredCount})` },
     { id: "CANCELLED", label: `Cancelled (${cancelledCount})` },
+    { id: "UNPAID", label: `Unpaid (${unpaidOrders.length})` },
   ];
+
+  const filteredUnpaidOrders = unpaidOrders.filter((o) => {
+    const q = searchQuery.trim().toLowerCase();
+    if (!q) return true;
+    return (
+      o.orderNumber.toLowerCase().includes(q) ||
+      o.customer.fullName.toLowerCase().includes(q) ||
+      o.customer.phoneNumber.toLowerCase().includes(q)
+    );
+  });
 
   return (
     <div className="space-y-6">
@@ -728,11 +811,78 @@ export default function OrdersPage() {
             />
           </div>
 
-          {/* Table */}
+          {/* Table or Unpaid Checkouts List */}
           {loading ? (
             <div className="py-16 flex justify-center">
               <Loader2 className="w-6 h-6 animate-spin text-[#2e1065]" />
             </div>
+          ) : activeTab === "UNPAID" ? (
+            filteredUnpaidOrders.length === 0 ? (
+              <div className="py-16 px-4 text-center space-y-2 border-t border-slate-100">
+                <CheckCircle2 className="w-8 h-8 text-emerald-400 mx-auto" />
+                <p className="text-sm font-semibold text-[#0f172a]">
+                  No unpaid checkouts
+                </p>
+                <p className="text-xs text-slate-500">
+                  Shoppers who start checkout without completing payment will appear here so you can follow up.
+                </p>
+              </div>
+            ) : (
+              <div className="divide-y divide-slate-100 border-t border-slate-100">
+                {filteredUnpaidOrders.map((order) => (
+                  <div
+                    key={order.id}
+                    className="py-3.5 flex flex-col sm:flex-row sm:items-center justify-between gap-3"
+                  >
+                    <div className="min-w-0 space-y-1">
+                      <div className="flex items-center gap-2 flex-wrap">
+                        <span className="text-sm font-bold text-[#0f172a]">
+                          {order.customer.fullName}
+                        </span>
+                        <span className="font-mono text-xs font-extrabold text-[#2e1065]">
+                          {formatCurrency(order.totalAmount)}
+                        </span>
+                        <Badge variant="warning">Unpaid</Badge>
+                      </div>
+                      <p className="text-xs text-slate-600 truncate">
+                        {order.items
+                          .map((i) => `${i.quantity}× ${i.productTitle}`)
+                          .join(", ")}
+                      </p>
+                      <p className="text-[11px] text-slate-400">
+                        {order.customer.phoneNumber} ·{" "}
+                        {new Date(order.createdAt).toLocaleString("en-NG", {
+                          day: "numeric",
+                          month: "short",
+                          hour: "2-digit",
+                          minute: "2-digit",
+                        })}
+                      </p>
+                    </div>
+
+                    <div className="flex items-center gap-2 shrink-0">
+                      <a
+                        href={getUnpaidWhatsAppLink(order)}
+                        target="_blank"
+                        rel="noopener noreferrer"
+                        className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold transition"
+                      >
+                        <MessageCircle className="w-3.5 h-3.5" />
+                        <span>WhatsApp</span>
+                      </a>
+                      <a
+                        href={`tel:${order.customer.phoneNumber}`}
+                        aria-label={`Call ${order.customer.fullName}`}
+                        title="Call customer"
+                        className="inline-flex items-center justify-center p-2 rounded-xl border border-slate-200 bg-white hover:bg-slate-50 text-[#0f172a] transition"
+                      >
+                        <Phone className="w-4 h-4 text-[#2e1065]" />
+                      </a>
+                    </div>
+                  </div>
+                ))}
+              </div>
+            )
           ) : filteredOrders.length === 0 ? (
             <div className="py-16 px-4 text-center space-y-2 border-t border-slate-100">
               <Package className="w-8 h-8 text-slate-300 mx-auto" />

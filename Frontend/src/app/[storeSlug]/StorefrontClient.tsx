@@ -1,7 +1,8 @@
 "use client";
 
-import { useState, useMemo } from "react";
+import { useState, useMemo, useEffect } from "react";
 import Link from "next/link";
+import { api } from "@/lib/api";
 import { useCartStore } from "@/store/useCartStore";
 import { StorefrontHeader } from "@/components/storefront/StorefrontHeader";
 import { StorefrontFooter } from "@/components/storefront/StorefrontFooter";
@@ -33,6 +34,16 @@ const HOME_COLLECTION_LIMIT = 8;
 
 export function StorefrontClient({ store }: { store: StoreData }) {
   const { addItem } = useCartStore();
+
+  // Real storefront visit beacon (30-min session deduplication)
+  useEffect(() => {
+    if (typeof window === "undefined") return;
+    const key = `kredibly_sv_${store.slug}`;
+    const last = Number(sessionStorage.getItem(key) || 0);
+    if (Date.now() - last < 30 * 60 * 1000) return;
+    sessionStorage.setItem(key, String(Date.now()));
+    api.post(`/public/stores/${store.slug}/track-view`, { type: "store" }).catch(() => {});
+  }, [store.slug]);
   const products = store.products || [];
 
   const [checkoutOpen, setCheckoutOpen] = useState(false);

@@ -25,6 +25,8 @@ import {
   Loader2,
   X,
   Bell,
+  Eye,
+  ShoppingBag,
 } from "lucide-react";
 import {
   Card,
@@ -59,6 +61,35 @@ interface Order {
   items: OrderItem[];
 }
 
+interface StoreAnalytics {
+  days: number;
+  storeViews: number;
+  productViews: number;
+  checkoutStarts: number;
+  paidOrders: number;
+  unpaidCheckoutsCount: number;
+  conversionRate: number;
+  starterFeesPaidThisMonth: number;
+  topBought: Array<{
+    productId: string;
+    title: string;
+    slug: string;
+    image: string | null;
+    unitsSold: number;
+    revenue: number;
+    views: number;
+  }>;
+  topViewed: Array<{
+    productId: string;
+    title: string;
+    slug: string;
+    image: string | null;
+    price: number;
+    views: number;
+    unitsSold: number;
+  }>;
+}
+
 export default function DashboardPage() {
   const router = useRouter();
   const { user, store } = useAuthStore();
@@ -71,6 +102,9 @@ export default function DashboardPage() {
   const [isKycVerified, setIsKycVerified] = useState(false);
   const [storeDetails, setStoreDetails] = useState<any>(null);
   const [checklistDismissed, setChecklistDismissed] = useState(false);
+  const [analyticsDays, setAnalyticsDays] = useState<7 | 30>(7);
+  const [analytics, setAnalytics] = useState<StoreAnalytics | null>(null);
+  const [topTab, setTopTab] = useState<"bought" | "viewed">("bought");
   const [pushPromptMode, setPushPromptMode] = useState<
     "hidden" | "enable" | "ios_pwa"
   >("hidden");
@@ -130,6 +164,13 @@ export default function DashboardPage() {
       // ignore
     }
   };
+
+  useEffect(() => {
+    api
+      .get(`/store/analytics?days=${analyticsDays}`)
+      .then((res) => setAnalytics(res.data?.data || null))
+      .catch(() => {});
+  }, [analyticsDays]);
 
   useEffect(() => {
     const loadOverview = async () => {
@@ -489,6 +530,221 @@ export default function DashboardPage() {
           </Card>
         </Link>
       </div>
+
+      {/* Store Activity & Top Products (Live Traffic + Best Sellers) */}
+      {analytics && (
+        <Card>
+          <CardHeader className="border-b border-slate-100 pb-3.5 flex flex-wrap items-center justify-between gap-3 space-y-0">
+            <div>
+              <CardTitle className="text-sm sm:text-base">Store Activity</CardTitle>
+              <CardDescription className="text-xs">
+                Real visitor traffic and best-performing products.
+              </CardDescription>
+            </div>
+            <div className="inline-flex items-center p-0.5 rounded-lg bg-slate-100 border border-slate-200 text-xs">
+              {([7, 30] as const).map((d) => (
+                <button
+                  key={d}
+                  type="button"
+                  onClick={() => setAnalyticsDays(d)}
+                  className={`px-2.5 py-1 rounded-md font-semibold transition cursor-pointer ${
+                    analyticsDays === d
+                      ? "bg-white text-[#2e1065] shadow-2xs"
+                      : "text-slate-600 hover:text-[#0f172a]"
+                  }`}
+                >
+                  {d}d
+                </button>
+              ))}
+            </div>
+          </CardHeader>
+
+          <CardContent className="p-4 sm:p-5 space-y-4">
+            <div className="grid grid-cols-2 sm:grid-cols-4 gap-3">
+              <div className="p-3 rounded-xl bg-slate-50 border border-slate-100">
+                <p className="text-[10.5px] font-semibold uppercase tracking-wider text-slate-500 flex items-center gap-1">
+                  <Eye className="w-3 h-3 text-[#2e1065]" />
+                  <span>Store Visits</span>
+                </p>
+                <p className="font-display text-lg sm:text-xl font-extrabold text-[#0f172a] mt-1">
+                  {analytics.storeViews.toLocaleString()}
+                </p>
+              </div>
+              <div className="p-3 rounded-xl bg-slate-50 border border-slate-100">
+                <p className="text-[10.5px] font-semibold uppercase tracking-wider text-slate-500">
+                  Product Views
+                </p>
+                <p className="font-display text-lg sm:text-xl font-extrabold text-[#0f172a] mt-1">
+                  {analytics.productViews.toLocaleString()}
+                </p>
+              </div>
+              <div className="p-3 rounded-xl bg-slate-50 border border-slate-100">
+                <p className="text-[10.5px] font-semibold uppercase tracking-wider text-slate-500 flex items-center gap-1">
+                  <ShoppingBag className="w-3 h-3 text-emerald-600" />
+                  <span>Paid Orders</span>
+                </p>
+                <p className="font-display text-lg sm:text-xl font-extrabold text-[#0f172a] mt-1">
+                  {analytics.paidOrders.toLocaleString()}
+                </p>
+              </div>
+              <div className="p-3 rounded-xl bg-slate-50 border border-slate-100">
+                <p className="text-[10.5px] font-semibold uppercase tracking-wider text-slate-500">
+                  Buy Rate
+                </p>
+                <p className="font-display text-lg sm:text-xl font-extrabold text-[#2e1065] mt-1">
+                  {analytics.conversionRate}%
+                </p>
+              </div>
+            </div>
+
+            {analytics.unpaidCheckoutsCount > 0 && (
+              <div className="rounded-xl bg-amber-50/80 border border-amber-200 px-3.5 py-2.5 flex flex-wrap items-center justify-between gap-2 text-xs">
+                <span className="text-amber-900">
+                  <strong>{analytics.unpaidCheckoutsCount}</strong> unpaid checkout
+                  {analytics.unpaidCheckoutsCount > 1 ? "s" : ""} waiting for follow-up.
+                </span>
+                <Link
+                  href="/dashboard/orders?tab=unpaid"
+                  className="font-bold text-[#2e1065] hover:underline shrink-0"
+                >
+                  Follow up →
+                </Link>
+              </div>
+            )}
+
+            {(analytics.topBought.length > 0 || analytics.topViewed.length > 0) && (
+              <div className="space-y-2.5 pt-1">
+                <div className="flex items-center justify-between gap-2">
+                  <p className="text-xs font-bold text-[#0f172a]">Top Products</p>
+                  <div className="inline-flex items-center gap-1 text-[11px]">
+                    <button
+                      type="button"
+                      onClick={() => setTopTab("bought")}
+                      className={`px-2.5 py-1 rounded-lg font-semibold cursor-pointer transition ${
+                        topTab === "bought"
+                          ? "bg-[#2e1065] text-white"
+                          : "bg-slate-100 text-slate-600 hover:text-[#0f172a]"
+                      }`}
+                    >
+                      Most Bought
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => setTopTab("viewed")}
+                      className={`px-2.5 py-1 rounded-lg font-semibold cursor-pointer transition ${
+                        topTab === "viewed"
+                          ? "bg-[#2e1065] text-white"
+                          : "bg-slate-100 text-slate-600 hover:text-[#0f172a]"
+                      }`}
+                    >
+                      Most Viewed
+                    </button>
+                  </div>
+                </div>
+
+                {topTab === "bought" ? (
+                  analytics.topBought.length === 0 ? (
+                    <p className="text-xs text-slate-500 py-2">
+                      No paid product sales in the last {analyticsDays} days yet.
+                    </p>
+                  ) : (
+                    <div className="divide-y divide-slate-100 border border-slate-100 rounded-xl overflow-hidden">
+                      {analytics.topBought.map((p) => (
+                        <div
+                          key={p.productId}
+                          className="p-2.5 flex items-center justify-between gap-3 text-xs bg-white"
+                        >
+                          <div className="flex items-center gap-2.5 min-w-0">
+                            {p.image ? (
+                              <img
+                                src={getImageUrl(p.image)}
+                                alt={p.title}
+                                className="w-9 h-9 rounded-lg object-cover border border-slate-200 shrink-0"
+                              />
+                            ) : (
+                              <div className="w-9 h-9 rounded-lg bg-slate-100 flex items-center justify-center text-slate-400 shrink-0">
+                                <Package className="w-4 h-4" />
+                              </div>
+                            )}
+                            <div className="min-w-0">
+                              <p className="font-semibold text-[#0f172a] truncate">
+                                {p.title}
+                              </p>
+                              <p className="text-[11px] text-slate-500">
+                                {p.unitsSold} sold
+                              </p>
+                            </div>
+                          </div>
+                          <span className="font-mono font-bold text-[#2e1065] shrink-0">
+                            {formatCurrency(p.revenue)}
+                          </span>
+                        </div>
+                      ))}
+                    </div>
+                  )
+                ) : analytics.topViewed.length === 0 ? (
+                  <p className="text-xs text-slate-500 py-2">
+                    Product views will appear as shoppers browse your store.
+                  </p>
+                ) : (
+                  <div className="divide-y divide-slate-100 border border-slate-100 rounded-xl overflow-hidden">
+                    {analytics.topViewed.map((p) => (
+                      <div
+                        key={p.productId}
+                        className="p-2.5 flex items-center justify-between gap-3 text-xs bg-white"
+                      >
+                        <div className="flex items-center gap-2.5 min-w-0">
+                          {p.image ? (
+                            <img
+                              src={getImageUrl(p.image)}
+                              alt={p.title}
+                              className="w-9 h-9 rounded-lg object-cover border border-slate-200 shrink-0"
+                            />
+                          ) : (
+                            <div className="w-9 h-9 rounded-lg bg-slate-100 flex items-center justify-center text-slate-400 shrink-0">
+                              <Package className="w-4 h-4" />
+                            </div>
+                          )}
+                          <div className="min-w-0">
+                            <p className="font-semibold text-[#0f172a] truncate">
+                              {p.title}
+                            </p>
+                            <p className="text-[11px] text-slate-500">
+                              {p.views} views · {p.unitsSold} sold
+                            </p>
+                          </div>
+                        </div>
+                        <span className="font-mono font-semibold text-slate-700 shrink-0">
+                          {formatCurrency(p.price)}
+                        </span>
+                      </div>
+                    ))}
+                  </div>
+                )}
+              </div>
+            )}
+
+            {store?.subscriptionTier === "STARTER" &&
+              analytics.starterFeesPaidThisMonth > 0 && (
+                <div className="pt-2 border-t border-slate-100 flex flex-wrap items-center justify-between gap-2 text-[11.5px] text-slate-600">
+                  <span>
+                    You paid{" "}
+                    <strong className="text-[#0f172a]">
+                      {formatCurrency(analytics.starterFeesPaidThisMonth)}
+                    </strong>{" "}
+                    in 1.5% sales fees this month.
+                  </span>
+                  <Link
+                    href="/dashboard/billing"
+                    className="font-bold text-[#2e1065] hover:underline shrink-0"
+                  >
+                    Keep 100% on Starter Plus →
+                  </Link>
+                </div>
+              )}
+          </CardContent>
+        </Card>
+      )}
 
       {/* Recent Orders Below the 4 Metric Cards */}
       <Card>

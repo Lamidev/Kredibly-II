@@ -2,6 +2,7 @@ import { Request, Response, NextFunction } from "express";
 import { z } from "zod";
 import { PublicStoreService } from "../services/public.service";
 import { EmailService } from "../services/email.service";
+import { prisma } from "../config/db";
 
 const customInquirySchema = z.object({
   name: z.string().min(2, "Name is required").max(120),
@@ -71,6 +72,57 @@ export class PublicController {
       });
     } catch (error) {
       next(error);
+    }
+  }
+
+  static async trackView(req: Request, res: Response, _next: NextFunction) {
+    try {
+      const ua = String(req.headers["user-agent"] || "").toLowerCase();
+      if (/bot|crawl|spider|slurp|facebookexternalhit|whatsapp|preview|curl|wget|headless/i.test(ua)) {
+        return res.status(204).end();
+      }
+
+      const { type, productSlug } = z
+        .object({
+          type: z.enum(["store", "product"]).default("store"),
+          productSlug: z.string().trim().max(160).optional(),
+        })
+        .parse(req.body || {});
+
+      const store = await prisma.store.findUnique({
+        where: { slug: req.params.storeSlug.toLowerCase().trim() },
+        select: { id: true, isActive: true },
+      });
+      if (!store || !store.isActive) {
+        return res.status(204).end();
+      }
+
+      const watDate = new Date(Date.now() + 60 * 60 * 1000).toISOString().slice(0, 10);
+
+      await prisma.storeDailyMetric.upsert({
+        where: { storeId_date: { storeId: store.id, date: watDate } },
+        update:
+          type === "product"
+            ? { productViews: { increment: 1 } }
+            : { storeViews: { increment: 1 } },
+        create: {
+          storeId: store.id,
+          date: watDate,
+          storeViews: type === "store" ? 1 : 0,
+          productViews: type === "product" ? 1 : 0,
+        },
+      });
+
+      if (type === "product" && productSlug) {
+        await prisma.product.updateMany({
+          where: { storeId: store.id, slug: productSlug },
+          data: { viewCount: { increment: 1 } },
+        });
+      }
+
+      return res.status(204).end();
+    } catch {
+      return res.status(204).end();
     }
   }
 

@@ -27,6 +27,7 @@ router.get("/sitemap/stores", publicReadLimiter, PublicController.getSitemapStor
 router.get("/stores/:storeSlug", publicReadLimiter, PublicController.getStore);
 router.get("/stores/:storeSlug/track", trackLimiter, PublicController.trackOrders);
 router.get("/stores/:storeSlug/products/:productSlug", publicReadLimiter, PublicController.getProduct);
+router.post("/stores/:storeSlug/track-view", publicReadLimiter, PublicController.trackView);
 router.post("/custom-inquiry", inquiryLimiter, PublicController.submitCustomInquiry);
 router.post("/newsletter", inquiryLimiter, PublicController.subscribeNewsletter);
 

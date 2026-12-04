@@ -684,13 +684,13 @@ export class WalletService {
   private static isAutoT1Running = false;
 
   /**
-   * Automated T+1 Daily Settlement (runs at 8:00 AM WAT).
+   * Automated T+1 Daily Settlement (runs at 8:00 AM WAT, with automatic 11:00 AM WAT retry sweep).
    * Settles cleared funds from previous days (>= ₦110 gross / >= ₦100 net) to merchants who haven't manually withdrawn.
    */
-  static async processAutoT1Settlements() {
+  static async processAutoT1Settlements(options?: { isRetrySweep?: boolean }) {
     if (this.isAutoT1Running) {
       console.log("[Auto T+1] Skipping overlapping run.");
-      return { settledCount: 0 };
+      return { settledCount: 0, heldCount: 0 };
     }
     this.isAutoT1Running = true;
 
@@ -705,6 +705,7 @@ export class WalletService {
       );
 
       // Step 1: On Paystack, check live Paystack Balance before releasing prior-day escrowBalance -> availableBalance
+      let heldCount = 0;
       let gatewayBalance = await PaymentGateway.getAvailableGatewayBalance();
       if (PaymentGateway.getActiveProvider() === "paystack") {
         const walletsWithPending = await prisma.wallet.findMany({
@@ -726,6 +727,7 @@ export class WalletService {
 
           // Guard: do NOT release into availableBalance if Paystack hasn't settled funds yet (e.g. weekend/holiday)
           if (gatewayBalance !== null && gatewayBalance < releasable) {
+            heldCount++;
             console.log(
               `[Auto T+1] Holding ₦${releasable} pending for wallet ${w.id} — Paystack balance (₦${gatewayBalance}) not settled yet.`
             );
@@ -904,8 +906,18 @@ export class WalletService {
         }
       }
 
-      console.log(`[Auto T+1] Completed 8:00 AM WAT run. Settled ${settledCount} store(s).`);
-      return { settledCount };
+      if (options?.isRetrySweep && heldCount > 0) {
+        PushService.sendAdminPush({
+          title: "Paystack Settlement Delayed",
+          body: `${heldCount} store(s) still waiting on Paystack balance at 11:00 AM WAT.`,
+          url: "/admin/payouts",
+        }).catch(() => {});
+      }
+
+      console.log(
+        `[Auto T+1] Completed ${options?.isRetrySweep ? "11:00 AM retry" : "8:00 AM"} WAT run. Settled ${settledCount} store(s), held ${heldCount}.`
+      );
+      return { settledCount, heldCount };
     } finally {
       this.isAutoT1Running = false;
     }

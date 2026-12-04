@@ -276,6 +276,16 @@ export class OrderService {
       });
     });
 
+    // Record daily checkout start metric (non-blocking)
+    const watDate = new Date(Date.now() + 60 * 60 * 1000).toISOString().slice(0, 10);
+    prisma.storeDailyMetric
+      .upsert({
+        where: { storeId_date: { storeId: store.id, date: watDate } },
+        update: { checkoutStarts: { increment: 1 } },
+        create: { storeId: store.id, date: watDate, checkoutStarts: 1 },
+      })
+      .catch(() => {});
+
     const customerEmail =
       input.customer.email || `customer-${customer.id}@kredibly.internal`;
 
@@ -740,5 +750,51 @@ export class OrderService {
           }
         : order.customer,
     };
+  }
+
+  /**
+   * Notify merchants via push alert when a shopper starts checkout and hasn't paid after 30 minutes.
+   */
+  static async notifyAbandonedCheckouts() {
+    const now = Date.now();
+    const thirtyMinsAgo = new Date(now - 30 * 60 * 1000);
+    const twentyFourHoursAgo = new Date(now - 24 * 60 * 60 * 1000);
+
+    const pendingOrders = await prisma.order.findMany({
+      where: {
+        paymentStatus: "UNPAID",
+        orderStatus: "PENDING",
+        abandonedNotifiedAt: null,
+        createdAt: {
+          lte: thirtyMinsAgo,
+          gte: twentyFourHoursAgo,
+        },
+      },
+      include: {
+        customer: { select: { fullName: true, phoneNumber: true } },
+        items: { select: { productTitle: true, quantity: true }, take: 2 },
+      },
+      take: 50,
+    });
+
+    for (const order of pendingOrders) {
+      const claimed = await prisma.order.updateMany({
+        where: { id: order.id, abandonedNotifiedAt: null, paymentStatus: "UNPAID" },
+        data: { abandonedNotifiedAt: new Date() },
+      });
+      if (claimed.count === 0) continue;
+
+      const totalFmt = Number(order.totalAmount).toLocaleString("en-NG");
+      const firstItem = order.items[0]
+        ? `${order.items[0].productTitle}${order.items[0].quantity > 1 ? ` (x${order.items[0].quantity})` : ""}`
+        : "items in cart";
+      const extra = order.items.length > 1 ? " & more" : "";
+
+      PushService.sendStorePush(order.storeId, {
+        title: `Unpaid Checkout — ₦${totalFmt}`,
+        body: `${order.customer?.fullName || "A shopper"} didn't finish paying for ${firstItem}${extra}. Tap to follow up.`,
+        url: "/dashboard/orders?tab=unpaid",
+      }).catch(() => {});
+    }
   }
 }

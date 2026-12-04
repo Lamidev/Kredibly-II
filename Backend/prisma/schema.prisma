@@ -112,6 +112,7 @@ model Store {
   promoCodes            PromoCode[]
   pushSubscriptions     PushSubscription[]
   subscriptionPayments  SubscriptionPayment[]
+  dailyMetrics          StoreDailyMetric[]
   lastRenewalReminderAt DateTime?
 
   @@map("stores")
@@ -173,6 +174,7 @@ model Product {
   isFeatured    Boolean          @default(false)
   stockQuantity Int              @default(0)
   hasVariants   Boolean          @default(false)
+  viewCount     Int              @default(0)
   
   createdAt     DateTime         @default(now())
   updatedAt     DateTime         @updatedAt
@@ -244,8 +246,9 @@ model Order {
   paymentStatus PaymentStatus @default(UNPAID)
   paymentRef    String?       @unique
 
-  notes         String?
-  createdAt     DateTime      @default(now())
+  notes               String?
+  abandonedNotifiedAt DateTime?
+  createdAt           DateTime      @default(now())
   updatedAt     DateTime      @updatedAt
 
   items         OrderItem[]
@@ -333,4 +336,17 @@ model PushSubscription {
 
   @@index([isAdmin])
   @@map("push_subscriptions")
+}
+
+model StoreDailyMetric {
+  id             String   @id @default(cuid())
+  storeId        String
+  store          Store    @relation(fields: [storeId], references: [id], onDelete: Cascade)
+  date           String   // YYYY-MM-DD (WAT)
+  storeViews     Int      @default(0)
+  productViews   Int      @default(0)
+  checkoutStarts Int      @default(0)
+
+  @@unique([storeId, date])
+  @@map("store_daily_metrics")
 }

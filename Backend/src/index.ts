@@ -9,6 +9,7 @@ import { WalletService } from "./services/wallet.service";
 import { SubscriptionService } from "./services/subscription.service";
 import { CleanupService } from "./services/cleanup.service";
 import { PushService } from "./services/push.service";
+import { OrderService } from "./services/order.service";
 
 const app = express();
 app.set("trust proxy", 1);
@@ -95,7 +96,36 @@ function scheduleDailyAutoT1() {
     }, delayMs);
   };
 
+  // Automatic 11:00 AM WAT (10:00 UTC) retry sweep if Paystack settled after 8:00 AM
+  const scheduleRetrySweep = () => {
+    const now = new Date();
+    const nextRetry = new Date(
+      Date.UTC(now.getUTCFullYear(), now.getUTCMonth(), now.getUTCDate(), 10, 0, 0, 0)
+    );
+    if (nextRetry.getTime() <= now.getTime()) {
+      nextRetry.setUTCDate(nextRetry.getUTCDate() + 1);
+    }
+    setTimeout(async () => {
+      try {
+        await WalletService.processAutoT1Settlements({ isRetrySweep: true });
+      } catch (err) {
+        console.error("[Auto T+1] 11:00 AM retry sweep failed:", err);
+      }
+      scheduleRetrySweep();
+    }, nextRetry.getTime() - now.getTime());
+  };
+
   scheduleNext();
+  scheduleRetrySweep();
+
+  // Check for abandoned unpaid checkouts (30+ mins old) every 10 minutes
+  setInterval(async () => {
+    try {
+      await OrderService.notifyAbandonedCheckouts();
+    } catch (err) {
+      console.error("[Abandoned Checkout] Notification sweep failed:", err);
+    }
+  }, 10 * 60 * 1000);
 }
 
 // Server listener
