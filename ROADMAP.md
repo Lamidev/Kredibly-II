@@ -1,311 +1,117 @@
-# Kredibly II — System Workflow & Implementation Roadmap
+# Kredibly II — System Architecture & Live Roadmap
 
-> **Architectural Principle:** Sequential, contract-driven development. Each stage builds the foundation for the next stage. A stage is only considered complete when its **Verification & Done Criteria** are satisfied, producing verified outputs that feed directly into the subsequent stage.
+> **Current Status:** Production Live (`https://www.usekredibly.com` · `https://<slug>.kredibly.shop` · `https://api.usekredibly.com`)  
+> **Last Audited:** December 2026
 
 ---
 
-```
+## Platform Architecture Overview
+
+```text
   ┌───────────────┐
-  │    STAGE 1    │  Bedrock & Foundational Scaffolding
-  │               │  (DB, Backend Express + TS, Frontend Next.js + Tailwind)
+  │    STAGE 1    │  Bedrock, PostgreSQL & Express/Next.js Monorepo           [✅ LIVE]
   └───────┬───────┘
-          │ Outputs: Running services, Prisma schema, DB migrations, shared contracts
           ▼
   ┌───────────────┐
-  │    STAGE 2    │  Merchant Identity, Multi-Tenancy & Auth
-  │               │  (JWT, Slug generation, Onboarding Wizard, Bank Details)
+  │    STAGE 2    │  Merchant Auth, Email Verification & Multi-Tenant Stores  [✅ LIVE]
   └───────┬───────┘
-          │ Outputs: Authenticated merchant session, verified Store record & slug
           ▼
   ┌───────────────┐
-  │    STAGE 3    │  Product Catalog & Client-Side Image Pipeline
-  │               │  (WebP client compressor, Product/Variant CRUD, Inventory)
+  │    STAGE 3    │  Product Catalog, Variants & WebP Image Pipeline          [✅ LIVE]
   └───────┬───────┘
-          │ Outputs: Stored products with WebP images and atomic stock counts
           ▼
   ┌───────────────┐
-  │    STAGE 4    │  Public SSR Storefront & Dynamic OpenGraph Previews
-  │               │  (Next.js dynamic routes, WhatsApp/IG cards, Mobile Cart)
+  │    STAGE 4    │  Public SSR Storefronts, SEO, OpenGraph & Shopper Auth    [✅ LIVE]
   └───────┬───────┘
-          │ Outputs: Fast public store & product URLs, shareable links, cart state
           ▼
   ┌───────────────┐
-  │    STAGE 5    │  1-Step Checkout, Paystack & Escrow Engine
-  │               │  (1-Step Drawer, Paystack popup, Idempotent Webhook, Stock Lock)
+  │    STAGE 5    │  Checkout Engine, Paystack Gateway & Idempotent Webhooks  [✅ LIVE]
   └───────┬───────┘
-          │ Outputs: Verified Orders, atomic stock decrements, Escrow balance credited
           ▼
   ┌───────────────┐
-  │    STAGE 6    │  Order Fulfillment Pipeline & Wallet Payouts
-  │               │  (Status transitions, Escrow-to-Available release, Bank Payout)
+  │    STAGE 6    │  Fulfillment, Wallets, Smart Bank Lock & 8 AM Payouts     [✅ LIVE]
   └───────┬───────┘
-          │ Outputs: Complete order lifecycles, automated ledgering, bank withdrawals
           ▼
   ┌───────────────┐
-  │    STAGE 7    │  Automated WhatsApp Notifications & Receipt Engine
-  │               │  (Instant order receipts, merchant alert, dispatch updates)
+  │    STAGE 7    │  Web Push PWA, Transactional Emails & WhatsApp Loops      [✅ LIVE]
   └───────┬───────┘
-          │ Outputs: Verified real-time buyer/seller communication loops
           ▼
   ┌───────────────┐
-  │    STAGE 8    │  VPS Deployment, PWA Push, Subscriptions & Kredibly HQ
-  │               │  (PM2, Nginx, Web Push PWA, 4-Tier Billing, /admin HQ, Cleanup)
+  │    STAGE 8    │  4-Tier Billing, Kredibly HQ (/admin) & Live Deployment   [✅ LIVE]
+  └───────┬───────┘
+          ▼
+  ┌───────────────┐
+  │    STAGE 9    │  Security Hardening, Plain-English UX & Audit Pass        [✅ LIVE]
+  └───────┬───────┘
+          ▼
+  ┌───────────────┐
+  │   STAGE 10    │  Next Growth Milestones (Dual Gateway, Custom Domains...) [🧭 NEXT]
   └───────────────┘
-            Outputs: Production live system with $0 cloud media overhead
 ```
-
----
-
-## Live Shipped Milestones (Updated)
-- **Stage 1–4 (Core, Auth, Catalog, SSR Storefronts):** Live on `usekredibly.com` & `<slug>.kredibly.shop` with dynamic OpenGraph store/product previews, `Home · Categories · More ▾ · About` navigation, `/[storeSlug]/about` page, and mobile-responsive PWA views.
-- **Stage 5–6 (Checkout, Nomba DVA, T+1 & Payouts):** Live Nomba DVA transfer checkout, OTP-verified withdrawals, daily 8:00 AM WAT T+1 auto-settlement, and Prembly REST API KYC integration.
-- **Stage 7 (Notifications & PWA):** High-urgency (`urgency: "high"`, `TTL: 86400`) Web Push via `sw.js` for paid orders, manual payouts, T+1 settlements, and plan renewal reminders, plus Resend transactional emails & WhatsApp receipt loops.
-- **Stage 8 (Subscriptions, Storage & Kredibly HQ):** 4-tier subscription billing (`/dashboard/billing` via Wallet & Card), tiered product & image limits (`2 / 2 / 3 / 5`) with multi-select upload, daily DB-referenced orphan image cleanup (`CleanupService`), and Kredibly HQ (`/admin` & `/admin/subscriptions`).
-
----
-
-## Stage 1: Bedrock & Foundational Scaffolding
-
-### 1. Objective:
-Establish the unified TypeScript monorepo/workspace with running Backend (Express + Prisma) and Frontend (Next.js) instances, a validated PostgreSQL database, and centralized environment management.
-
-### 2. Implementation Scope:
-* **Backend (`/Backend`):**
-  * Initialize Node.js + TypeScript environment with `tsconfig.json`.
-  * Set up Express server with security headers (`helmet`), CORS, JSON parser, and central error middleware.
-  * Initialize Prisma with the complete relational schema from PRD (Users, Stores, Products, Variants, Customers, Orders, Wallets, Transactions).
-  * Run initial Prisma migration against PostgreSQL.
-  * Establish health-check endpoint (`GET /api/health`).
-* **Frontend (`/Frontend`):**
-  * Initialize Next.js 14+ (App Router) with TypeScript, Tailwind CSS, and `lucide-react`.
-  * Set up `shadcn/ui` foundational components (Button, Input, Form, Dialog/Drawer, Toast).
-  * Configure API client utility (`fetch`/`axios` with typed response wrappers).
-  * Configure base layout and global styles.
-
-### 3. Connection & Handoff to Stage 2:
-* **Outputs:** 
-  * Running Backend API at `http://localhost:5000` with connected PostgreSQL database.
-  * Running Frontend at `http://localhost:3000`.
-  * Generated Prisma Client types ready for backend service consumption.
-* **Stage 2 depends on:** The database tables and API base structure to implement merchant authentication and store creation.
-
----
-
-## Stage 2: Merchant Identity, Multi-Tenancy & Authentication
-
-### 1. Objective:
-Allow vendors to sign up in under 2 minutes, claim a unique store handle/slug, set up their payout bank details, and establish authenticated sessions.
-
-### 2. Implementation Scope:
-* **Backend:**
-  * Authentication endpoints: `POST /api/auth/register`, `POST /api/auth/login`, `GET /api/auth/me`.
-  * JWT issuance with `httpOnly` cookie or Bearer header, password hashing via `bcryptjs`.
-  * Store handle sanitizer and debounced availability checker: `GET /api/stores/check-slug?slug=:slug`.
-  * Store profile & bank details update endpoint: `PUT /api/stores/settings`.
-  * Auto-provision a zero-balance `Wallet` record whenever a new `Store` is created.
-* **Frontend:**
-  * Authentication screens: `/register` and `/login` with real-time validation via `react-hook-form` and `zod`.
-  * **2-Minute Onboarding Wizard:**
-    * Step 1: Merchant basic credentials.
-    * Step 2: Store Name with real-time handle preview (`usekredibly.com/yourbrand`).
-    * Step 3: Payout bank selector (Nigerian bank list + account verification).
-  * Authenticated route protection middleware in Next.js.
-
-### 3. Connection & Handoff to Stage 3:
-* **Outputs:**
-  * Authenticated merchant session (`auth_token`).
-  * Persisted `Store` entity linked to the merchant's `User` ID with an initialized `Wallet`.
-* **Stage 3 depends on:** The authenticated merchant context and `storeId` to associate product catalog items.
-
----
-
-## Stage 3: Product Catalog Engine & Lightweight Image Pipeline
-
-### 1. Objective:
-Equip merchants with a fast product creation flow supporting variants, stock management, and client-compressed WebP uploads stored on local VPS disk without third-party cloud hosting bills.
-
-### 2. Implementation Scope:
-* **Backend:**
-  * Product CRUD endpoints:
-    * `POST /api/products` (Create product with optional variants)
-    * `GET /api/products` (List merchant's products with pagination and search)
-    * `PUT /api/products/:id` (Update product details, price, and stock)
-    * `DELETE /api/products/:id` (Soft delete or deactivate product)
-  * Local File Storage Upload Handler (`POST /api/upload`):
-    * Accepts max 2 images per product via `multer`.
-    * Stores directly to `/uploads/products/` with unique hash names.
-    * Returns static asset URLs.
-* **Frontend:**
-  * **Client-Side Image Pipeline:**
-    * Intercept image selection in the browser using `browser-image-compression`.
-    * Compress images to WebP `<100KB` and max width 1080px before uploading.
-  * Product creation form with real-time preview:
-    * Title, Price, Compare-at Price, Description.
-    * Variant builder (e.g. Size: S/M/L, Color: Red/Black) with per-variant stock counters.
-  * Merchant Product Catalog table with instant stock count toggles and "Out of Stock" badges.
-
-### 3. Connection & Handoff to Stage 4:
-* **Outputs:**
-  * Database populated with active products linked to `storeId` with static image URLs and variant pricing.
-* **Stage 4 depends on:** Product records to render the public customer-facing storefronts.
-
----
-
-## Stage 4: Public SSR Storefront & Dynamic Social Previews (OpenGraph)
-
-### 1. Objective:
-Deliver sub-second, mobile-first storefront pages accessible via public store slugs with rich OpenGraph link preview cards when links are shared on WhatsApp and Instagram.
-
-### 2. Implementation Scope:
-* **Backend:**
-  * Public cached endpoints (no auth required):
-    * `GET /api/public/stores/:slug` (Store details, theme color, WhatsApp number)
-    * `GET /api/public/stores/:slug/products` (Active products list)
-    * `GET /api/public/stores/:slug/products/:productSlug` (Single product with variants)
-* **Frontend:**
-  * Dynamic Next.js SSR Routes:
-    * `app/[storeSlug]/page.tsx` (Merchant store landing page)
-    * `app/[storeSlug]/p/[productSlug]/page.tsx` (Individual product page)
-  * **Dynamic OpenGraph Metadata (`generateMetadata`):**
-    * Generates high-converting social preview cards for WhatsApp/Instagram showing Product Title, Price in ₦, and high-res WebP image.
-  * **Mobile Storefront UI:**
-    * Clean, distraction-free product catalog cards.
-    * Escrow / Buyer Trust Shield banner prominently placed.
-    * Zustand-powered slide-in cart drawer with instant quantity increment/decrement.
-    * Persistent sticky bottom bar on mobile: *"Buy Now" / "View Cart"*.
-
-### 3. Connection & Handoff to Stage 5:
-* **Outputs:**
-  * Live public storefronts where customers can browse, select variants, and trigger checkout from the cart drawer.
-* **Stage 5 depends on:** The cart state and customer delivery inputs to initialize orders and payment transactions.
-
----
-
-## Stage 5: Frictionless 1-Step Checkout, Paystack & Escrow Engine
-
-### 1. Objective:
-Enable buyers to complete purchases in a single step with Paystack, while atomically securing inventory and crediting funds safely into the merchant's Escrow ledger upon payment confirmation.
-
-### 2. Implementation Scope:
-* **Backend:**
-  * `POST /api/checkout/initialize`:
-    * Validates buyer data (Full Name, WhatsApp Phone Number, Delivery Address).
-    * Validates stock availability for each item.
-    * Generates `Order` record with `PENDING` status and unique order number (e.g., `KRD-10293`).
-    * Initializes Paystack transaction and returns payment authorization URL / reference.
-  * **Idempotent Paystack Webhook Handler (`POST /api/webhooks/paystack`):**
-    * Verifies HMAC SHA512 signature using Paystack secret key.
-    * Executes in an ACID database transaction (`prisma.$transaction`):
-      1. Atomically decrements product / variant stock quantities.
-      2. Updates `Order` status to `PAID` and `paymentStatus` to `PAID`.
-      3. Creates a `Transaction` record (type: `SALE`).
-      4. Increments merchant `Wallet.escrowBalance` by net amount (amount minus platform fee).
-* **Frontend:**
-  * 1-Step Checkout Drawer: Collects Buyer Name, Phone (WhatsApp), Address, and City/State.
-  * Paystack Inline integration (Popup modal on mobile/desktop without jarring page re-routes).
-  * Post-payment Success Screen:
-    * Order reference number and summary.
-    * High-contrast CTA: **"Message Seller on WhatsApp"** (pre-fills order number and product summary).
-
-### 3. Connection & Handoff to Stage 6:
-* **Outputs:**
-  * Confirmed orders in `PAID` state.
-  * Funds securely held in the merchant's `escrowBalance`.
-  * Decremented inventory with zero race conditions.
-* **Stage 6 depends on:** Paid orders to allow merchants to fulfill shipments and transition funds into available balances.
-
----
-
-## Stage 6: Order Fulfillment Pipeline, Wallet Ledger & Payouts
-
-### 1. Objective:
-Provide merchants with an order fulfillment command center and a transparent financial wallet to track escrow releases and trigger payouts to their Nigerian bank accounts.
-
-### 2. Implementation Scope:
-* **Backend:**
-  * Merchant Order Management endpoints:
-    * `GET /api/orders` (Filter by `PAID`, `PROCESSING`, `SHIPPED`, `DELIVERED`, `CANCELLED`).
-    * `PATCH /api/orders/:id/status` (Update status).
-  * **Escrow Release Engine:**
-    * When order is marked `DELIVERED`:
-      * Deducts amount from `Wallet.escrowBalance`.
-      * Credits amount to `Wallet.availableBalance`.
-      * Logs audit transaction.
-  * **Wallet & Payout Engine:**
-    * `GET /api/wallet` (Returns available balance, escrow balance, transaction history).
-    * `POST /api/wallet/withdraw` (Initiates withdrawal to merchant's registered bank via Paystack Transfer API).
-    * Auto-deduction handler for monthly subscription renewals from `availableBalance`.
-* **Frontend:**
-  * Merchant Orders Screen: Filterable order cards, 1-click status update actions, and direct buyer WhatsApp contact button.
-  * Merchant Wallet Screen:
-    * Visual split: **Pending in Escrow (₦)** vs. **Available for Withdrawal (₦)**.
-    * Transaction history table.
-    * 1-Click "Withdraw Funds" modal with bank confirmation.
-
-### 3. Connection & Handoff to Stage 7:
-* **Outputs:**
-  * Complete operational lifecycle from payment to delivery to cash in merchant bank.
-* **Stage 7 depends on:** Order status change events to fire automated buyer/merchant notifications.
-
----
-
-## Stage 7: Automated Notifications & Social Commerce Loops
-
-### 1. Objective:
-Keep both buyer and seller synchronized via instant WhatsApp and Email notifications on order placement, payment receipt, and dispatch.
-
-### 2. Implementation Scope:
-* **Backend:**
-  * Background Notification Worker (BullMQ / In-memory queue):
-    * `order.created` event -> WhatsApp message to Merchant ("🎉 New Order #KRD-10293 received!").
-    * `order.paid` event -> WhatsApp/Email receipt to Buyer with order tracking link.
-    * `order.dispatched` event -> WhatsApp delivery update with courier details.
-  * Deep-linked WhatsApp URL generator for manual 1-tap buyer follow-ups.
-* **Frontend:**
-  * Notification preferences in Merchant Dashboard settings.
-  * Public order tracking page: `/[storeSlug]/orders/[orderNumber]`.
-
-### 3. Connection & Handoff to Stage 8:
-* **Outputs:**
-  * Fully automated communication loop eliminating buyer anxiety and merchant manual texting.
-* **Stage 8 depends on:** A fully functional application ready for server hardening and deployment.
-
----
-
-## Stage 8: VPS Deployment, Nginx Caching & Cloudflare CDN
-
-### 1. Objective:
-Deploy the entire platform on a single Contabo VPS with zero-downtime PM2 process management, high-performance Nginx reverse proxy, direct disk static image delivery, and Cloudflare edge acceleration.
-
-### 2. Implementation Scope:
-* **VPS Setup:**
-  * Node.js LTS, PostgreSQL 16, PM2, and Nginx installation on Ubuntu VPS.
-  * Directory structure: `/var/www/kredibly/backend`, `/var/www/kredibly/frontend`, `/var/www/kredibly/uploads`.
-* **PM2 Process Orchestration:**
-  * `ecosystem.config.js` running Backend (cluster mode) and Next.js Frontend.
-* **Nginx Configuration:**
-  * Reverse proxy port 3000 (Next.js) and port 5000 (Express API).
-  * Direct static file serving for `/uploads/` with aggressive client-side caching headers (`Cache-Control: max-age=31536000, immutable`).
-  * Brotli/Gzip compression enabled.
-* **Cloudflare Configuration:**
-  * Edge DNS with SSL Full (Strict).
-  * Page rules for static asset caching at Lagos and Abuja edge locations.
-
-### 3. Done Criteria:
-* Full end-to-end user test in production: Store creation -> Product upload -> WhatsApp preview check -> Live Paystack payment -> Escrow credit -> Order delivery -> Bank withdrawal.
 
 ---
 
 ## Execution Progress Tracker
 
-| Stage | Name | Status | Key Deliverable |
+| Stage | Milestone | Status | Delivered in Production |
 | :---: | :--- | :---: | :--- |
-| **1** | Bedrock & Foundational Scaffolding | ✅ **Complete** | Backend API, Next.js Scaffold, PostgreSQL + Prisma DB |
-| **2** | Merchant Identity, Multi-Tenancy & Auth | ✅ **Complete** | Auth, Slug generator, 2-Min Onboarding, Bank setup |
-| **3** | Product Catalog & Image Pipeline | ✅ **Complete** | WebP compressor, Product/Variant CRUD, Stock counters |
-| **4** | Public Storefront & Dynamic OpenGraph | ✅ **Complete** | Next.js SSR Storefront, WhatsApp/IG Cards, Mobile Cart |
-| **5** | 1-Step Checkout & Paystack Escrow | ✅ **Complete** | 1-Step Drawer, Paystack Popup, Webhook, Stock Lock |
-| **6** | Order Fulfillment & Wallet Payouts | ✅ **Complete** | Status pipeline, Escrow release, Bank withdrawal |
-| **7** | Automated WhatsApp Notifications | 🔄 **Current** | WhatsApp receipts, Merchant alerts, Tracking page |
-| **7** | Automated WhatsApp Notifications | ⏳ Queued | WhatsApp receipts, Merchant alerts, Tracking page |
-| **8** | VPS Hardening & Cloudflare CDN | ⏳ Queued | PM2 cluster, Nginx direct static cache, Live launch |
+| **1** | Bedrock & Foundational Scaffolding | ✅ **Complete** | Express + TypeScript API, Next.js 14 App Router, PostgreSQL + Prisma schema, `/api/health` |
+| **2** | Merchant Auth & Multi-Tenancy | ✅ **Complete** | Register/login, 6-digit email verification, disposable-email blocker, password reset, slug reservation, auto-wallet provisioning |
+| **3** | Catalog, Variants & WebP Pipeline | ✅ **Complete** | Product/variant CRUD, stock tracking, client WebP compression, magic-byte upload validation, daily orphan image cleanup |
+| **4** | SSR Storefronts, SEO & Shopper Accounts | ✅ **Complete** | `*.kredibly.shop` storefronts, OpenGraph cards, `/[storeSlug]/about`, optional shopper accounts (`/account`), `sitemap.xml`, `llms.txt`, SEO landing pages & blog |
+| **5** | Checkout & Payment Gateway Adapter | ✅ **Complete** | 2-step checkout drawer, dynamic `PaymentGateway` (`Paystack` active primary + `Nomba` standby), Bank Transfer/Card/OPay, buyer fee pass-through, exact-amount/currency webhook verification |
+| **6** | Orders, Wallets & Automated Payouts | ✅ **Complete** | Terminal-locked order fulfillment (`DELIVERED`/`CANCELLED`) with stock restore, OTP withdrawals (min ₦110 gross / ₦100 net), daily 8:00 AM WAT automatic bank payouts, Smart Name-Match 24h bank lock, NIN/BVN KYC |
+| **7** | Notifications, Delivery & Promos | ✅ **Complete** | Separate `/dashboard/delivery` & `/dashboard/promos` tabs, Resend HTML emails, high-urgency PWA Web Push (`sw.js`) for merchants & HQ, WhatsApp post-payment order loop |
+| **8** | 4-Tier Subscriptions, HQ & Live Deploy | ✅ **Complete** | `Starter`, `Starter Plus`, `Deluxe (Pro)`, `Ultimate (Scale)` billing (Wallet & Paystack), expiry reminders & grace period, Kredibly HQ (`/admin`) with Paystack reconciliation & simplified plan editor, Vercel + VPS PM2 CI/CD |
+| **9** | Security Hardening & UX Polish | ✅ **Complete** | Server-side bank resolution, webhook amount/currency guards, JSON-LD XSS escaping, rate limits on all auth/OTP routes, production `JWT_SECRET` guard, suspended-store checkout block, plain-English payout & homepage copy |
+| **10** | Scale & Ecosystem Expansion | 🧭 **Planned** | Nomba DVA reinstatement (dual-channel routing), automated custom domain SSL, WhatsApp Cloud API automated alerts, abandoned-cart recovery |
+
+---
+
+## Completed Production Stages (Detailed Record)
+
+### Stage 1–3: Core Platform, Auth & Product Engine (Complete)
+* **Backend (`/Backend`):** Express + TypeScript API running on Ubuntu VPS behind Nginx & PM2 (`https://api.usekredibly.com`), backed by PostgreSQL + Prisma ORM.
+* **Merchant Auth:** JWT authentication, `bcryptjs` password hashing, 6-digit email verification codes, password reset tokens (SHA-256 hashed, 1-hour expiry), disposable email blocking, and strict `storeId` tenant scoping across all merchant endpoints.
+* **Catalog & Media:** Product & variant CRUD with tier-based limits (`10 / 50 / 200 / 2,000` products; `2 / 2 / 3 / 5` images per product), client-side WebP compression, server-side magic-byte validation (`JPEG`/`PNG`/`WebP` only), and a daily `CleanupService` sweep removing unreferenced upload files.
+
+### Stage 4: Public SSR Storefronts, SEO & Shopper Accounts (Complete)
+* **Subdomain & Path Routing:** Storefronts served live on `https://<slug>.kredibly.shop` (via Next.js middleware) with dynamic OpenGraph preview cards, `Home · Categories · More · About`, `/[storeSlug]/products`, `/[storeSlug]/p/[productSlug]`, and `/[storeSlug]/about`.
+* **Shopper Accounts:** Optional customer registration/login per store (`/[storeSlug]/account`) with 6-digit email verification, OTP-protected profile edits, saved delivery address, and paid order history.
+* **Search & AI Discovery:** Clean meta descriptions, `WebSite` / `Organization` / `Product` JSON-LD (with `<` escaped as `\u003c`), dynamic `sitemap.xml`, `robots.txt`, `/llms.txt`, blog articles, and comparison landing pages.
+
+### Stage 5–6: Checkout, Paystack Gateway, Fulfillment & Payouts (Complete)
+* **Gateway Adapter (`PaymentGateway`):** Active **Paystack** integration supporting dynamic 1-hour bank transfer accounts (`Paystack-Titan`), Card, USSD, and OPay — with **Nomba** retained on standby behind `PAYMENT_PROVIDER`.
+* **Pricing & Fee Split:**
+  * Buyers cover Paystack's grossed-up processing fee by default (`1.5%` under ₦2,500; `1.5% + ₦100` capped at ₦2,000 above).
+  * **Paid plans (`Starter Plus`, `Deluxe Pro`, `Ultimate`):** `0%` Kredibly commission — merchants receive 100% of product + shipping revenue.
+  * **Free plan (`Starter`):** `1.5%` Kredibly sales fee.
+* **Order Fulfillment:** Status progression (`PAID → PROCESSING → SHIPPED → DELIVERED / CANCELLED`) with terminal locks on `DELIVERED` and `CANCELLED`, atomic stock restoration on cancellation, and automatic buyer status emails.
+* **Wallets & Daily 8:00 AM Payouts:**
+  * New Paystack sales land in `Pending Payout (Next Day)` until Paystack's morning settlement clears.
+  * At **8:00 AM WAT (`07:00 UTC`)**, `WalletService.processAutoT1Settlements()` verifies live Paystack balance, releases cleared funds, and automatically transfers balances `≥ ₦110` (`₦100` net after ₦10 transfer fee) to the merchant's verified bank.
+  * Instant manual withdrawals (`≥ ₦110`) require a 6-digit email OTP and debit balances atomically.
+  * **Smart Name-Match Bank Lock:** Bank account changes verify a 6-digit email OTP and re-resolve `(accountNumber, bankCode)` server-side. Matching owner/KYC names stay unlocked immediately; non-matching names trigger a 24-hour review hold + email & HQ push alert.
+
+### Stage 7–8: Notifications, Subscriptions, Kredibly HQ & Deployment (Complete)
+* **Separate Merchant Tabs:** Dedicated **Delivery** (`/dashboard/delivery`) and **Promos & Offers** (`/dashboard/promos`) pages.
+* **Web Push PWA & Emails:** Service worker (`sw.js`) with high-urgency push alerts for new paid orders, withdrawals, daily 8:00 AM payouts, KYC decisions, and HQ events, paired with Resend transactional emails in plain everyday language.
+* **4-Tier Subscriptions (`/dashboard/billing`):** Upgrade via Wallet or Paystack Checkout with automated renewal reminders (7d, 3d, 1d), 3-day grace period, and automatic Starter downgrade on expiry.
+* **Kredibly HQ (`/admin`):** Platform overview (`Total Sales`, Starter `Fee Revenue`, stores, orders), **Payouts & Financial Ledger** with live Paystack balance vs. merchant owed funds and `Kredibly Profit (Available)`, 4-tier store management, KYC review queue, and a simplified **Plan Pricing & Limits** modal editor.
+* **CI/CD Production Pipeline:** Frontend auto-deploys on Vercel from `main`; Backend auto-deploys to the Ubuntu VPS via `.github/workflows/deploy-backend.yml` (`git pull`, `npm run build`, `pm2 restart kredibly-II`).
+
+### Stage 9: Security Hardening & UX Audit (Complete)
+* Server-side bank resolution inside `updateBankDetails` (blocks client `accountName` spoofing).
+* Exact expected amount & `NGN` currency validation on both Paystack and Nomba webhooks.
+* `\u003c` escaping on all JSON-LD `<script>` tags to prevent stored XSS.
+* Rate limiting across all auth, OTP, wallet, shopper profile, and checkout routes.
+* Production fail-fast `JWT_SECRET` check, `decoded.storeId` ownership check, active-store enforcement on checkout/promos, registered-shopper profile protection, Super Admin deletion guard, masked PII on public receipts, and `/auth/me` verification before rendering Dashboard/HQ shells.
+
+---
+
+## Stage 10: Next Growth Milestones (Planned)
+
+1. **Dual-Channel Payment Routing (Nomba DVA Restoration):** Re-enable Nomba checkout-only DVA alongside Paystack once Akinbyte's e-commerce compliance clarification is approved, allowing lower-cost instant transfer collection and failover.
+2. **Automated Custom Domain Provisioning:** Self-serve `.com.ng` / `.com` DNS verification and automatic SSL routing for Ultimate (Scale) merchants.
+3. **WhatsApp Business Cloud API Integration:** Optional automated WhatsApp order confirmations and shipping updates directly from Kredibly's verified business number.
+4. **Merchant Growth & Retention Tools:** Abandoned-cart reminders, basic storefront conversion analytics, and bulk product import (CSV).
