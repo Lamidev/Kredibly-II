@@ -16,6 +16,8 @@ import {
   Search,
   Save,
   Settings2,
+  Pencil,
+  X,
 } from "lucide-react";
 
 type TierKey = "STARTER" | "STARTER_PLUS" | "PRO" | "BUSINESS";
@@ -135,6 +137,7 @@ export default function AdminSubscriptionsPage() {
   const [tierFilter, setTierFilter] = useState<string>("ALL");
 
   const [editingPlans, setEditingPlans] = useState<Record<string, PlanConfig>>({});
+  const [activeEditTier, setActiveEditTier] = useState<TierKey | null>(null);
   const [savingTier, setSavingTier] = useState<string | null>(null);
 
   const loadData = async () => {
@@ -232,6 +235,7 @@ export default function AdminSubscriptionsPage() {
         allowCustomDomain: plan.allowCustomDomain,
       });
       toast.success("Plan updated.");
+      setActiveEditTier(null);
       await loadData();
     } catch (err: any) {
       toast.error(err.response?.data?.message || "Failed to update plan.");
@@ -344,177 +348,222 @@ export default function AdminSubscriptionsPage() {
         ))}
       </div>
 
-      {/* Tier Configuration Editor */}
+      {/* Plan Pricing & Limits (Clean Summary + Focused Edit Modal) */}
       <Card className="border-slate-200 bg-white">
         <CardHeader>
           <CardTitle className="text-base flex items-center gap-2">
             <Settings2 className="w-4 h-4 text-[#2e1065]" />
-            <span>Tier Pricing &amp; Feature Configuration</span>
+            <span>Plan Pricing &amp; Limits</span>
           </CardTitle>
           <CardDescription className="text-xs">
-            Adjust monthly/annual pricing, product caps, and feature restrictions for each tier.
+            View what each plan includes, or click Edit to adjust prices and limits.
           </CardDescription>
         </CardHeader>
-        <CardContent className="grid grid-cols-1 md:grid-cols-2 gap-4">
+        <CardContent className="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
           {data.plans.map((p) => {
-            const draft = editingPlans[p.tier] || p;
-            const isDirty =
-              draft.monthlyPrice !== p.monthlyPrice ||
-              draft.annualPrice !== p.annualPrice ||
-              draft.maxProducts !== p.maxProducts ||
-              draft.maxImagesPerProduct !== p.maxImagesPerProduct ||
-              draft.platformFeePercent !== p.platformFeePercent ||
-              draft.allowPassFee !== p.allowPassFee ||
-              draft.allowPromoCodes !== p.allowPromoCodes ||
-              draft.allowOfferBanner !== p.allowOfferBanner ||
-              draft.allowCustomDomain !== p.allowCustomDomain;
+            const enabledFeatures = [
+              p.allowPassFee && "Buyer Pays Checkout Fee",
+              p.allowPromoCodes && "Promo Codes",
+              p.allowOfferBanner && "Offer Banner",
+              p.allowCustomDomain && "Custom Domain",
+            ].filter(Boolean) as string[];
 
             return (
               <div
                 key={p.tier}
-                className="border border-slate-200 rounded-xl p-4 space-y-3 bg-slate-50/50"
+                className="border border-slate-200 rounded-xl p-4 bg-slate-50/50 flex flex-col justify-between gap-3"
               >
-                <div className="flex items-center justify-between gap-2">
-                  <div>
-                    <p className="font-bold text-sm text-[#0f172a]">{draft.name}</p>
-                    <p className="text-[11px] font-mono text-slate-500">{p.tier}</p>
-                  </div>
-                  {isDirty && (
+                <div className="space-y-2">
+                  <div className="flex items-start justify-between gap-2">
+                    <div>
+                      <p className="font-bold text-sm text-[#0f172a]">{p.name}</p>
+                      <p className="text-xs font-semibold text-[#2e1065] mt-0.5">
+                        {p.monthlyPrice === 0
+                          ? "Free"
+                          : `${formatCurrency(p.monthlyPrice)}/mo · ${formatCurrency(p.annualPrice)}/yr`}
+                      </p>
+                    </div>
                     <Button
                       size="sm"
-                      onClick={() => handleSavePlan(p.tier)}
-                      disabled={savingTier === p.tier}
-                      className="bg-[#2e1065] hover:bg-[#3b0764] text-white h-8 text-xs"
+                      variant="outline"
+                      onClick={() => {
+                        setEditingPlans((prev) => ({
+                          ...prev,
+                          [p.tier]: { ...p },
+                        }));
+                        setActiveEditTier(p.tier);
+                      }}
+                      className="h-8 px-2.5 text-xs shrink-0"
                     >
-                      {savingTier === p.tier ? (
-                        <Loader2 className="w-3.5 h-3.5 animate-spin" />
-                      ) : (
-                        <>
-                          <Save className="w-3.5 h-3.5 mr-1" />
-                          Save
-                        </>
-                      )}
+                      <Pencil className="w-3.5 h-3.5" />
+                      <span>Edit</span>
                     </Button>
-                  )}
+                  </div>
+
+                  <p className="text-xs text-slate-600">
+                    Up to <strong>{p.maxProducts.toLocaleString()}</strong> products ·{" "}
+                    <strong>{p.maxImagesPerProduct}</strong> photos each ·{" "}
+                    <strong>{p.platformFeePercent}%</strong> sales fee
+                  </p>
                 </div>
 
-                <div className="grid grid-cols-2 gap-2.5 text-xs">
-                  <div>
-                    <label className="text-[11px] font-semibold text-slate-600">
-                      Monthly (₦)
-                    </label>
-                    <input
-                      type="number"
-                      min={0}
-                      value={draft.monthlyPrice}
-                      onChange={(e) => {
-                        const val = Number(e.target.value);
-                        if (!Number.isFinite(val)) return;
-                        setEditingPlans((prev) => ({
-                          ...prev,
-                          [p.tier]: { ...draft, monthlyPrice: val },
-                        }));
-                      }}
-                      className="mt-1 w-full px-2.5 py-1.5 rounded-lg border border-slate-200 bg-white font-mono"
-                    />
+                {enabledFeatures.length > 0 && (
+                  <div className="flex flex-wrap gap-1.5 pt-1 border-t border-slate-200/70">
+                    {enabledFeatures.map((label) => (
+                      <span
+                        key={label}
+                        className="px-2 py-0.5 rounded-full text-[10.5px] font-medium bg-white border border-slate-200 text-slate-700"
+                      >
+                        {label}
+                      </span>
+                    ))}
                   </div>
-                  <div>
-                    <label className="text-[11px] font-semibold text-slate-600">
-                      Annual (₦)
-                    </label>
-                    <input
-                      type="number"
-                      min={0}
-                      value={draft.annualPrice}
-                      onChange={(e) => {
-                        const val = Number(e.target.value);
-                        if (!Number.isFinite(val)) return;
-                        setEditingPlans((prev) => ({
-                          ...prev,
-                          [p.tier]: { ...draft, annualPrice: val },
-                        }));
-                      }}
-                      className="mt-1 w-full px-2.5 py-1.5 rounded-lg border border-slate-200 bg-white font-mono"
-                    />
-                  </div>
-                  <div>
-                    <label className="text-[11px] font-semibold text-slate-600">
-                      Max Products
-                    </label>
-                    <input
-                      type="number"
-                      min={1}
-                      value={draft.maxProducts}
-                      onChange={(e) => {
-                        const val = Number(e.target.value);
-                        if (!Number.isFinite(val)) return;
-                        setEditingPlans((prev) => ({
-                          ...prev,
-                          [p.tier]: { ...draft, maxProducts: val },
-                        }));
-                      }}
-                      className="mt-1 w-full px-2.5 py-1.5 rounded-lg border border-slate-200 bg-white font-mono"
-                    />
-                  </div>
-                  <div>
-                    <label className="text-[11px] font-semibold text-slate-600">
-                      Max Images / Product
-                    </label>
-                    <input
-                      type="number"
-                      min={1}
-                      max={10}
-                      value={draft.maxImagesPerProduct}
-                      onChange={(e) => {
-                        const val = Number(e.target.value);
-                        if (!Number.isFinite(val)) return;
-                        setEditingPlans((prev) => ({
-                          ...prev,
-                          [p.tier]: {
-                            ...draft,
-                            maxImagesPerProduct: val,
-                          },
-                        }));
-                      }}
-                      className="mt-1 w-full px-2.5 py-1.5 rounded-lg border border-slate-200 bg-white font-mono"
-                    />
-                  </div>
-                  <div className="col-span-2">
-                    <label className="text-[11px] font-semibold text-slate-600">
-                      Platform Fee (%)
-                    </label>
-                    <input
-                      type="number"
-                      min={0}
-                      max={20}
-                      step="0.1"
-                      value={draft.platformFeePercent}
-                      onChange={(e) => {
-                        const val = Number(e.target.value);
-                        if (!Number.isFinite(val)) return;
-                        setEditingPlans((prev) => ({
-                          ...prev,
-                          [p.tier]: {
-                            ...draft,
-                            platformFeePercent: val,
-                          },
-                        }));
-                      }}
-                      className="mt-1 w-full px-2.5 py-1.5 rounded-lg border border-slate-200 bg-white font-mono"
-                    />
-                  </div>
-                </div>
+                )}
+              </div>
+            );
+          })}
+        </CardContent>
+      </Card>
 
-                <div className="grid grid-cols-2 gap-2 pt-1 text-[11px]">
+      {/* Focused Single-Plan Edit Modal */}
+      {activeEditTier && editingPlans[activeEditTier] && (() => {
+        const draft = editingPlans[activeEditTier];
+        return (
+          <div className="fixed inset-0 z-50 bg-slate-950/40 backdrop-blur-[2px] flex items-center justify-center p-4">
+            <div className="bg-white border border-slate-200 rounded-2xl p-5 sm:p-6 max-w-md w-full shadow-2xl space-y-5 max-h-[90vh] overflow-y-auto">
+              <div className="flex items-center justify-between gap-2">
+                <div>
+                  <h3 className="font-display text-lg font-bold text-[#0f172a]">
+                    Edit {draft.name}
+                  </h3>
+                  <p className="text-xs text-slate-500">
+                    Changes apply immediately to new upgrades and store limits.
+                  </p>
+                </div>
+                <button
+                  type="button"
+                  onClick={() => setActiveEditTier(null)}
+                  className="p-1.5 rounded-full hover:bg-slate-100 text-slate-500 cursor-pointer"
+                >
+                  <X className="w-4 h-4" />
+                </button>
+              </div>
+
+              <div className="grid grid-cols-2 gap-3 text-xs">
+                <div>
+                  <label className="text-[11px] font-semibold text-slate-700">
+                    Monthly Price (₦)
+                  </label>
+                  <input
+                    type="number"
+                    min={0}
+                    value={draft.monthlyPrice}
+                    onChange={(e) => {
+                      const val = Number(e.target.value);
+                      if (!Number.isFinite(val)) return;
+                      setEditingPlans((prev) => ({
+                        ...prev,
+                        [activeEditTier]: { ...draft, monthlyPrice: val },
+                      }));
+                    }}
+                    className="mt-1 w-full px-3 py-2 rounded-lg border border-slate-200 bg-slate-50 focus:bg-white focus:border-[#2e1065] focus:outline-none font-mono"
+                  />
+                </div>
+                <div>
+                  <label className="text-[11px] font-semibold text-slate-700">
+                    Yearly Price (₦)
+                  </label>
+                  <input
+                    type="number"
+                    min={0}
+                    value={draft.annualPrice}
+                    onChange={(e) => {
+                      const val = Number(e.target.value);
+                      if (!Number.isFinite(val)) return;
+                      setEditingPlans((prev) => ({
+                        ...prev,
+                        [activeEditTier]: { ...draft, annualPrice: val },
+                      }));
+                    }}
+                    className="mt-1 w-full px-3 py-2 rounded-lg border border-slate-200 bg-slate-50 focus:bg-white focus:border-[#2e1065] focus:outline-none font-mono"
+                  />
+                </div>
+                <div>
+                  <label className="text-[11px] font-semibold text-slate-700">
+                    Product Limit
+                  </label>
+                  <input
+                    type="number"
+                    min={1}
+                    value={draft.maxProducts}
+                    onChange={(e) => {
+                      const val = Number(e.target.value);
+                      if (!Number.isFinite(val)) return;
+                      setEditingPlans((prev) => ({
+                        ...prev,
+                        [activeEditTier]: { ...draft, maxProducts: val },
+                      }));
+                    }}
+                    className="mt-1 w-full px-3 py-2 rounded-lg border border-slate-200 bg-slate-50 focus:bg-white focus:border-[#2e1065] focus:outline-none font-mono"
+                  />
+                </div>
+                <div>
+                  <label className="text-[11px] font-semibold text-slate-700">
+                    Photos per Product
+                  </label>
+                  <input
+                    type="number"
+                    min={1}
+                    max={10}
+                    value={draft.maxImagesPerProduct}
+                    onChange={(e) => {
+                      const val = Number(e.target.value);
+                      if (!Number.isFinite(val)) return;
+                      setEditingPlans((prev) => ({
+                        ...prev,
+                        [activeEditTier]: { ...draft, maxImagesPerProduct: val },
+                      }));
+                    }}
+                    className="mt-1 w-full px-3 py-2 rounded-lg border border-slate-200 bg-slate-50 focus:bg-white focus:border-[#2e1065] focus:outline-none font-mono"
+                  />
+                </div>
+                <div className="col-span-2">
+                  <label className="text-[11px] font-semibold text-slate-700">
+                    Kredibly Sales Fee (%)
+                  </label>
+                  <input
+                    type="number"
+                    min={0}
+                    max={20}
+                    step="0.1"
+                    value={draft.platformFeePercent}
+                    onChange={(e) => {
+                      const val = Number(e.target.value);
+                      if (!Number.isFinite(val)) return;
+                      setEditingPlans((prev) => ({
+                        ...prev,
+                        [activeEditTier]: { ...draft, platformFeePercent: val },
+                      }));
+                    }}
+                    className="mt-1 w-full px-3 py-2 rounded-lg border border-slate-200 bg-slate-50 focus:bg-white focus:border-[#2e1065] focus:outline-none font-mono"
+                  />
+                </div>
+              </div>
+
+              <div className="space-y-2 pt-2 border-t border-slate-100">
+                <p className="text-[11px] font-semibold text-slate-700">
+                  Included Features
+                </p>
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-2 text-xs">
                   {[
-                    { key: "allowPassFee", label: "Pass Gateway Fee" },
+                    { key: "allowPassFee", label: "Buyer Pays Checkout Fee" },
                     { key: "allowPromoCodes", label: "Promo Codes" },
-                    { key: "allowOfferBanner", label: "Offer Banner" },
+                    { key: "allowOfferBanner", label: "Store Offer Banner" },
                     { key: "allowCustomDomain", label: "Custom Domain" },
                   ].map((flag) => (
                     <label
                       key={flag.key}
-                      className="flex items-center gap-1.5 cursor-pointer text-slate-700"
+                      className="flex items-center gap-2 p-2 rounded-lg border border-slate-200/80 bg-slate-50/50 cursor-pointer text-slate-700"
                     >
                       <input
                         type="checkbox"
@@ -522,7 +571,10 @@ export default function AdminSubscriptionsPage() {
                         onChange={(e) =>
                           setEditingPlans((prev) => ({
                             ...prev,
-                            [p.tier]: { ...draft, [flag.key]: e.target.checked },
+                            [activeEditTier]: {
+                              ...draft,
+                              [flag.key]: e.target.checked,
+                            },
                           }))
                         }
                         className="rounded border-slate-300 text-[#2e1065]"
@@ -532,10 +584,38 @@ export default function AdminSubscriptionsPage() {
                   ))}
                 </div>
               </div>
-            );
-          })}
-        </CardContent>
-      </Card>
+
+              <div className="flex items-center justify-end gap-2 pt-2 border-t border-slate-100">
+                <Button
+                  type="button"
+                  variant="outline"
+                  size="sm"
+                  onClick={() => setActiveEditTier(null)}
+                  disabled={savingTier === activeEditTier}
+                >
+                  Cancel
+                </Button>
+                <Button
+                  type="button"
+                  size="sm"
+                  onClick={() => handleSavePlan(activeEditTier)}
+                  disabled={savingTier === activeEditTier}
+                  className="bg-[#2e1065] hover:bg-[#3b0764] text-white"
+                >
+                  {savingTier === activeEditTier ? (
+                    <Loader2 className="w-3.5 h-3.5 animate-spin" />
+                  ) : (
+                    <>
+                      <Save className="w-3.5 h-3.5 mr-1" />
+                      Save Changes
+                    </>
+                  )}
+                </Button>
+              </div>
+            </div>
+          </div>
+        );
+      })()}
 
       {/* Store Accounts & Days Countdown */}
       <Card className="border-slate-200 bg-white">

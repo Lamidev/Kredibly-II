@@ -195,7 +195,7 @@ export class EmailService {
             <li><strong>Footer &amp; Contact:</strong> Add your support email, address, and social links (Instagram, TikTok) in <em>Store Settings</em>.</li>
             <li><strong>Exclusive Offer &amp; Delivery:</strong> Pin a custom offer banner at the top of your store and set delivery fees in <em>Delivery &amp; Offers</em>.</li>
             <li><strong>Add Your Products:</strong> Upload photos and publish your products in <em>Products</em>.</li>
-            <li><strong>Link Bank &amp; Verify Identity (KYC):</strong> Link your Nigerian bank account and verify your NIN or BVN in <em>Wallet &amp; Payouts</em> to unlock instant withdrawals &amp; 8:00 AM Auto T+1 payouts.</li>
+            <li><strong>Link Bank &amp; Verify Identity (KYC):</strong> Link your Nigerian bank account and verify your NIN or BVN in <em>Wallet &amp; Payouts</em> to unlock instant withdrawals &amp; daily 8:00 AM automatic bank payouts.</li>
           </ol>
         </div>
 
@@ -221,7 +221,7 @@ export class EmailService {
       </div>
     `;
 
-    const text = `Welcome aboard, ${firstName}!\n\nHello ${firstName},\n\nWelcome to Kredibly, and thank you for launching ${data.storeName} with us.\n\nAt Kredibly, we believe selling online shouldn't require hiring a developer, repeating prices in DMs, or chasing fake transfer screenshots. Your storefront is live at ${storeUrl}.\n\nComplete your 5-step onboarding in your dashboard (${dashboardUrl}):\n1. Upload logo, hero cover & bio (Store Settings)\n2. Add support email, address & social links (Store Settings)\n3. Set your Exclusive Offer banner & delivery fees (Delivery & Offers)\n4. Add your products (Products)\n5. Link payout bank & verify NIN/BVN KYC (Wallet & Payouts) to unlock instant withdrawals & 8:00 AM Auto T+1 payouts\n\nJoin the Kredibly Merchant WhatsApp Community: https://chat.whatsapp.com/EO5f7wrZKLiFEz1VkFsWZc\n\nIf you have any feedback, reply or email usekredibly@gmail.com.\n\nWarm regards,\nAkinyemi Oluwaseun\nFounder, Kredibly (Akinbyte Technologies Limited)`;
+    const text = `Welcome aboard, ${firstName}!\n\nHello ${firstName},\n\nWelcome to Kredibly, and thank you for launching ${data.storeName} with us.\n\nAt Kredibly, we believe selling online shouldn't require hiring a developer, repeating prices in DMs, or chasing fake transfer screenshots. Your storefront is live at ${storeUrl}.\n\nComplete your 5-step onboarding in your dashboard (${dashboardUrl}):\n1. Upload logo, hero cover & bio (Store Settings)\n2. Add support email, address & social links (Store Settings)\n3. Set your Exclusive Offer banner & delivery fees (Delivery & Offers)\n4. Add your products (Products)\n5. Link payout bank & verify NIN/BVN KYC (Wallet & Payouts) to unlock instant withdrawals & daily 8:00 AM automatic bank payouts\n\nJoin the Kredibly Merchant WhatsApp Community: https://chat.whatsapp.com/EO5f7wrZKLiFEz1VkFsWZc\n\nIf you have any feedback, reply or email usekredibly@gmail.com.\n\nWarm regards,\nAkinyemi Oluwaseun\nFounder, Kredibly (Akinbyte Technologies Limited)`;
 
     return this.send({
       to: data.to,
@@ -724,10 +724,10 @@ export class EmailService {
     const maskedAcc = `******${data.accountNumber.slice(-4)}`;
     const html = `
       <div style="font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif; max-width: 540px; margin: 0 auto; padding: 24px; color: #0f172a; border: 1px solid #e2e8f0; border-radius: 12px;">
-        <h2 style="color: #2e1065; margin-top: 0;">Daily T+1 Settlement Sent</h2>
+        <h2 style="color: #2e1065; margin-top: 0;">Daily Payout Sent</h2>
         <p style="font-size: 14px; line-height: 1.6;">Hi ${this.escapeHtml(data.fullName)},</p>
         <p style="font-size: 14px; line-height: 1.6;">
-          Your automated T+1 payout for <strong>${this.escapeHtml(data.storeName)}</strong> has been dispatched to your linked bank account:
+          Your daily sales payout for <strong>${this.escapeHtml(data.storeName)}</strong> has been sent to your bank account:
         </p>
         <div style="background: #f8fafc; border: 1px solid #e2e8f0; border-radius: 10px; padding: 16px; margin: 16px 0;">
           <p style="margin: 0 0 6px; font-size: 22px; font-weight: 800; color: #2e1065;">₦${data.amount.toLocaleString()}</p>
@@ -740,11 +740,11 @@ export class EmailService {
       </div>
     `;
 
-    const text = `Hi ${data.fullName},\n\nYour automated T+1 payout of ₦${data.amount.toLocaleString()} for ${data.storeName} has been sent to ${data.bankName} (${maskedAcc}).\nReference: ${data.reference}`;
+    const text = `Hi ${data.fullName},\n\nYour daily sales payout of ₦${data.amount.toLocaleString()} for ${data.storeName} has been sent to ${data.bankName} (${maskedAcc}).\nReference: ${data.reference}`;
 
     return this.send({
       to: data.to,
-      subject: `₦${data.amount.toLocaleString()} T+1 Settlement Sent — ${data.storeName}`,
+      subject: `Your ₦${data.amount.toLocaleString()} Payout Has Been Sent — ${data.storeName}`,
       html,
       text,
     });

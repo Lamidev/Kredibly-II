@@ -874,18 +874,18 @@ export class WalletService {
                 : store.accountNumber;
 
             PushService.sendStorePush(store.id, {
-              title: "Daily T+1 Settlement Sent",
-              body: `${store.name} · ₦${formattedT1Net} settled to ${store.bankName} (${maskedT1Acct})`,
+              title: "Daily Payout Sent",
+              body: `${store.name} · ₦${formattedT1Net} sent to ${store.bankName} (${maskedT1Acct})`,
               url: "/dashboard/wallet",
             }).catch((err) => console.error("Auto T+1 push failed:", err));
           } catch (transferErr: any) {
             console.error(`Auto T+1 transfer failed for ${store.slug}:`, transferErr.message);
             PushService.sendAdminPush({
-              title: `T+1 Payout Failed: ${store.name}`,
+              title: `Daily Payout Failed: ${store.name}`,
               body: `₦${netPayout.toLocaleString("en-NG", {
                 minimumFractionDigits: 2,
                 maximumFractionDigits: 2,
-              })} auto-settlement failed`,
+              })} daily bank payout failed`,
               url: "/admin/payouts",
             }).catch(() => {});
             await prisma.$transaction(async (tx) => {

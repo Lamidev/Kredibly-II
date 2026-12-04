@@ -441,7 +441,7 @@ export default function WalletPage() {
                   </p>
                   {Number(wallet?.escrowBalance || 0) > 0 && (
                     <p className="text-[11px] font-semibold text-amber-700 bg-amber-50 border border-amber-200 rounded-lg px-2.5 py-1 inline-block">
-                      Pending Settlement (T+1):{" "}
+                      Pending Payout (Next Day):{" "}
                       {formatCurrency(Number(wallet?.escrowBalance || 0))}
                     </p>
                   )}
@@ -527,7 +527,7 @@ export default function WalletPage() {
                       <span className="font-semibold text-[#0f172a]">
                         {wallet?.kyc?.idType} ••••{wallet?.kyc?.idLast4}
                       </span>{" "}
-                      ({wallet?.kyc?.verifiedName}). Withdrawals and Auto T+1 settlements are enabled.
+                      ({wallet?.kyc?.verifiedName}). Instant withdrawals and daily 8:00 AM payouts are enabled.
                     </p>
                   ) : kycStatus === "PENDING" ? (
                     <p className="text-xs text-amber-800">
@@ -539,7 +539,7 @@ export default function WalletPage() {
                     </p>
                   ) : (
                     <p className="text-xs text-slate-500">
-                      Verify your 11-digit NIN or BVN once to unlock instant bank withdrawals and 8:00 AM Auto T+1 payouts (auto-settlements are paused until verified).
+                      Verify your 11-digit NIN or BVN once to unlock instant bank withdrawals and daily 8:00 AM automatic payouts (auto-payouts are paused until verified).
                     </p>
                   )}
                 </div>
@@ -993,7 +993,7 @@ export default function WalletPage() {
                   </span>
                 </div>
                 <p className="text-[10.5px] text-slate-500 pt-0.5">
-                  Standard bank transfer fee + CBN stamp duty (₦10k+) applies once per payout — both instant withdrawals and 8:00 AM WAT Auto T+1 settlements.
+                  Standard bank transfer fee + CBN stamp duty (₦10k+) applies once per payout — both instant withdrawals and daily 8:00 AM automatic payouts.
                 </p>
               </div>
             )}

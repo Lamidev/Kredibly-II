@@ -126,13 +126,13 @@ export default function AdminPayoutsPage() {
 
           <Card className="p-4 space-y-1 bg-white">
             <p className="text-[10.5px] font-bold uppercase tracking-wider text-slate-500">
-              Pending Settlement (T+1)
+              Pending Payouts (Next Day)
             </p>
             <p className="font-mono text-xl font-extrabold text-amber-700">
               {formatCurrency(reconciliation.totalMerchantPending)}
             </p>
             <p className="text-[11px] text-slate-500">
-              Clears at 8:00 AM WAT batch
+              Clears daily at 8:00 AM
             </p>
           </Card>
         </div>

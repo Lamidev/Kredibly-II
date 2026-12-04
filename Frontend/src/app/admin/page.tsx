@@ -73,7 +73,7 @@ export default function SuperAdminOverviewPage() {
             Platform Overview
           </h1>
           <p className="text-xs sm:text-sm text-slate-500 mt-0.5">
-            Live GMV, fee revenue, merchant stores, and recent platform orders.
+            Live sales volume, fee revenue, merchant stores, and recent platform orders.
           </p>
         </div>
         <Button variant="outline" size="sm" onClick={fetchOverview}>
@@ -88,7 +88,7 @@ export default function SuperAdminOverviewPage() {
           <CardContent className="p-4 sm:p-5">
             <div className="flex items-center justify-between mb-3">
               <span className="text-[11px] font-bold uppercase tracking-wider text-slate-500">
-                Platform GMV
+                Total Sales
               </span>
               <div className="w-8 h-8 rounded-full bg-slate-100 flex items-center justify-center text-[#0f172a]">
                 <TrendingUp className="w-4 h-4" />
