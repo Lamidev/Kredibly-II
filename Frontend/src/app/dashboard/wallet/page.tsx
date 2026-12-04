@@ -246,7 +246,7 @@ export default function WalletPage() {
 
   const parsedWithdrawAmount = parseWithdrawInput(withdrawAmount);
   const instantTransferFee =
-    parsedWithdrawAmount >= 1000
+    parsedWithdrawAmount >= 110
       ? parsedWithdrawAmount <= 5010
         ? 10
         : parsedWithdrawAmount < 10025
@@ -261,7 +261,7 @@ export default function WalletPage() {
   );
 
   const handleRequestWithdrawOtp = async () => {
-    if (parsedWithdrawAmount < 1000 || parsedWithdrawAmount > available) return;
+    if (parsedWithdrawAmount < 110 || parsedWithdrawAmount > available) return;
     setSendingWithdrawOtp(true);
     try {
       const res = await api.post("/wallet/request-withdrawal-otp", {
@@ -384,7 +384,7 @@ export default function WalletPage() {
         <Button
           onClick={() => setWithdrawModalOpen(true)}
           disabled={
-            available < 1000 ||
+            available < 110 ||
             !hasBankDetails ||
             isWithdrawalLocked
           }
@@ -447,7 +447,7 @@ export default function WalletPage() {
                   )}
                 </div>
                 <p className="text-[10.5px] sm:text-[11px] text-slate-500">
-                  Min. withdrawal ₦1,000. New sales clear next business day (8:00 AM WAT).
+                  Min. withdrawal ₦110 (₦100 net). New sales clear next business day (8:00 AM WAT).
                 </p>
               </CardContent>
             </Card>
@@ -924,7 +924,7 @@ export default function WalletPage() {
               <span>Withdraw to Bank Account</span>
             </DialogTitle>
             <DialogDescription>
-              Funds are sent immediately via Nomba NIP transfer after email verification.
+              Funds are sent directly to your bank via instant transfer after email verification.
             </DialogDescription>
           </DialogHeader>
 
@@ -962,7 +962,7 @@ export default function WalletPage() {
                 inputMode="decimal"
                 required
                 disabled={withdrawOtpSent}
-                placeholder="Min ₦1,000"
+                placeholder="Min ₦110"
                 value={withdrawAmount}
                 onChange={(e) =>
                   setWithdrawAmount(formatWithdrawInput(e.target.value))
@@ -972,7 +972,7 @@ export default function WalletPage() {
             </div>
 
             {/* Live Payout & Fee Breakdown before OTP Authorization */}
-            {parsedWithdrawAmount >= 1000 && parsedWithdrawAmount <= available && (
+            {parsedWithdrawAmount >= 110 && parsedWithdrawAmount <= available && (
               <div className="p-3.5 rounded-xl bg-slate-50 border border-slate-200 space-y-1.5 text-xs">
                 <div className="flex items-center justify-between text-slate-600">
                   <span>Withdrawal Amount</span>
@@ -1034,7 +1034,7 @@ export default function WalletPage() {
               disabled={
                 withdrawing ||
                 sendingWithdrawOtp ||
-                parsedWithdrawAmount < 1000 ||
+                parsedWithdrawAmount < 110 ||
                 parsedWithdrawAmount > available ||
                 (withdrawOtpSent && withdrawOtp.trim().length !== 6)
               }

@@ -735,7 +735,7 @@ export class EmailService {
           <p style="margin: 6px 0 0; font-size: 11px; color: #64748b; font-family: monospace;">Ref: ${this.escapeHtml(data.reference)}</p>
         </div>
         <p style="font-size: 12.5px; color: #64748b; line-height: 1.5;">
-          Need funds sooner next time? You can always trigger an instant withdrawal from your Kredibly Wallet whenever your balance is ₦1,000 or more.
+          Need funds sooner next time? You can always trigger an instant withdrawal from your Kredibly Wallet whenever your balance is ₦110 or more.
         </p>
       </div>
     `;

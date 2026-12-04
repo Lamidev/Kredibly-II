@@ -131,7 +131,7 @@ export default function TermsPage() {
             6. Payouts &amp; Bank Transfers
           </h2>
           <p className="text-sm leading-relaxed text-[#525B6C]">
-            Cleared funds from completed orders can be withdrawn directly into any valid Nigerian commercial or microfinance bank account (e.g., GTBank, Zenith, Access, Kuda, Moniepoint, OPay) via instant manual withdrawal (subject to the ₦1,000 minimum and transfer fee) or automated T+1 daily settlement.
+            Cleared funds from completed orders can be withdrawn directly into any valid Nigerian commercial or microfinance bank account (e.g., GTBank, Zenith, Access, Kuda, Moniepoint, OPay) via instant manual withdrawal (subject to the ₦110 minimum and transfer fee) or automated T+1 daily settlement.
           </p>
         </div>
 

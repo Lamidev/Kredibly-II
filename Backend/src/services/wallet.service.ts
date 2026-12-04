@@ -298,12 +298,17 @@ export class WalletService {
     };
   }
 
+  static readonly MIN_PAYOUT_AMOUNT = 110; // Ensures netPayout >= ₦100 (Paystack min transfer) after ₦10 fee
+
   /**
    * Send 6-digit OTP to merchant email before initiating a wallet withdrawal
    */
   static async requestWithdrawalOtp(storeId: string, amount: number) {
-    if (!amount || amount < 1000) {
-      throw new AppError("Minimum withdrawal amount is ₦1,000", 400);
+    if (!amount || amount < WalletService.MIN_PAYOUT_AMOUNT) {
+      throw new AppError(
+        `Minimum withdrawal amount is ₦${WalletService.MIN_PAYOUT_AMOUNT} (₦100 net after ₦10 transfer fee)`,
+        400
+      );
     }
 
     const store = await prisma.store.findUnique({
@@ -470,8 +475,11 @@ export class WalletService {
    * Request withdrawal from Available Balance to registered Nigerian bank account via Nomba
    */
   static async withdrawFunds(storeId: string, amount: number, otp?: string) {
-    if (!amount || amount < 1000) {
-      throw new AppError("Minimum withdrawal amount is ₦1,000", 400);
+    if (!amount || amount < WalletService.MIN_PAYOUT_AMOUNT) {
+      throw new AppError(
+        `Minimum withdrawal amount is ₦${WalletService.MIN_PAYOUT_AMOUNT} (₦100 net after ₦10 transfer fee)`,
+        400
+      );
     }
 
     if (!otp || otp.trim().length !== 6) {
@@ -661,7 +669,7 @@ export class WalletService {
 
   /**
    * Automated T+1 Daily Settlement (runs at 8:00 AM WAT).
-   * Settles cleared funds from previous days (>= ₦1,000) to merchants who haven't manually withdrawn.
+   * Settles cleared funds from previous days (>= ₦110 gross / >= ₦100 net) to merchants who haven't manually withdrawn.
    */
   static async processAutoT1Settlements() {
     if (this.isAutoT1Running) {
@@ -723,7 +731,7 @@ export class WalletService {
 
       const candidateWallets = await prisma.wallet.findMany({
         where: {
-          availableBalance: { gte: 1000 },
+          availableBalance: { gte: WalletService.MIN_PAYOUT_AMOUNT },
           store: {
             accountNumber: { not: null },
             bankName: { not: null },
@@ -772,10 +780,11 @@ export class WalletService {
         const todayInflows = Number(todayInflowsAgg._sum.netAmount || 0);
         const eligibleAmount = Math.floor((available - todayInflows) * 100) / 100;
 
-        if (eligibleAmount < 1000) continue;
+        if (eligibleAmount < WalletService.MIN_PAYOUT_AMOUNT) continue;
 
         const transferFee = WalletService.getTransferFee(eligibleAmount);
         const netPayout = Math.round((eligibleAmount - transferFee) * 100) / 100;
+        if (netPayout < 100) continue;
 
         try {
           const txRecord = await prisma.$transaction(async (tx) => {
