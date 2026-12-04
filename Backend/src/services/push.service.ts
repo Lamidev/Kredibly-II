@@ -93,7 +93,7 @@ export class PushService {
     });
     await this.sendAdminPush({
       title: "Daily 8:00 AM Kredibly HQ Summary",
-      body: `${orderCount} paid orders · ₦${gmv} GMV · ${settledT1Count} T+1 payouts settled`,
+      body: `${orderCount} paid orders · ₦${gmv} total sales · ${settledT1Count} daily payouts sent`,
       url: "/admin",
     });
   }

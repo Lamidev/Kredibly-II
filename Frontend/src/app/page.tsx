@@ -552,7 +552,7 @@ export default function HomePage() {
                 Organized Orders &amp; Wallet
               </h3>
               <p className="text-xs sm:text-sm text-[#525B6C] leading-relaxed">
-                Manage every paid order from one dashboard, notify buyers automatically on dispatch, and withdraw anytime or via 8:00 AM auto-settlement.
+                Manage every paid order from one dashboard, notify buyers automatically when you ship, and withdraw anytime or get paid automatically every morning at 8:00 AM.
               </p>
             </div>
           </div>
@@ -1033,7 +1033,7 @@ export default function HomePage() {
                   </li>
                   <li className="flex items-center gap-2">
                     <CheckCircle2 className="w-4 h-4 text-[#3b0764] shrink-0" />
-                    <span>8:00 AM Auto T+1 Bank Payouts</span>
+                    <span>Daily 8:00 AM Automatic Bank Payouts</span>
                   </li>
                   <li className="flex items-center gap-2">
                     <CheckCircle2 className="w-4 h-4 text-[#3b0764] shrink-0" />
@@ -1200,7 +1200,7 @@ export default function HomePage() {
                   </li>
                   <li className="flex items-center gap-2">
                     <CheckCircle2 className="w-4 h-4 text-[#3b0764] shrink-0" />
-                    <span>Priority Support &amp; Custom Onboarding</span>
+                    <span>Priority Support &amp; Assisted Store Setup</span>
                   </li>
                 </ul>
               </div>
@@ -1569,7 +1569,7 @@ export default function HomePage() {
               <span className="font-semibold text-[#090D16]">
                 Akinbyte Technologies Limited (RC: 9466327)
               </span>
-              , not a bank. Virtual account collection and bank settlement services are powered by our regulated financial partners.
+              , not a bank. Bank transfers and payouts are powered by our regulated payment partners.
             </p>
           </div>
         </div>

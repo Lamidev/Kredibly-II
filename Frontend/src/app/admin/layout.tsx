@@ -157,29 +157,11 @@ export default function SuperAdminLayout({
             </span>
           </div>
           <div className="flex items-center gap-2">
-            {pushGranted && (
-              <button
-                type="button"
-                onClick={async () => {
-                  try {
-                    await subscribeAdminPush();
-                    await api.post("/admin/push-test");
-                    toast.success("Test HQ push sent!");
-                  } catch {
-                    toast.error("Could not send test HQ push.");
-                  }
-                }}
-                className="hidden sm:inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg border border-slate-200 hover:border-[#2e1065] text-[11px] font-semibold text-slate-600 hover:text-[#2e1065] transition cursor-pointer"
-              >
-                <Bell className="w-3.5 h-3.5 text-[#2e1065]" />
-                <span>Test HQ Alert</span>
-              </button>
-            )}
             <button
               type="button"
               onClick={handleEnableAdminPush}
-              aria-label={pushGranted ? "HQ Push Alerts Active" : "Enable HQ Push Alerts"}
-              title={pushGranted ? "HQ Push Alerts Active (tap to pause)" : "Enable HQ Push Alerts"}
+              aria-label={pushGranted ? "HQ Alerts Active" : "Enable HQ Alerts"}
+              title={pushGranted ? "HQ Alerts Active (tap to pause)" : "Enable HQ Alerts"}
               className={`relative inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg transition cursor-pointer text-xs font-semibold ${
                 pushGranted
                   ? "text-[#2e1065] bg-[#f5f3ff] hover:bg-[#ede9fe]"
