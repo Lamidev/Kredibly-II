@@ -19,10 +19,10 @@ export class OrderService {
   ) {
     const store = await prisma.store.findUnique({
       where: { slug: storeSlug.toLowerCase().trim() },
-      select: { id: true },
+      select: { id: true, isActive: true },
     });
-    if (!store) {
-      throw new AppError("Store not found", 404);
+    if (!store || !store.isActive) {
+      throw new AppError("Store is currently unavailable", 404);
     }
 
     const cleanCode = code.trim().toUpperCase();
@@ -70,8 +70,8 @@ export class OrderService {
       include: { wallet: true },
     });
 
-    if (!store) {
-      throw new AppError("Store not found", 404);
+    if (!store || !store.isActive) {
+      throw new AppError("Store is currently unavailable", 404);
     }
 
     if (!store.wallet) {
@@ -158,17 +158,19 @@ export class OrderService {
     }
 
     const customer = existingCustomer
-      ? await prisma.customer.update({
-          where: { id: existingCustomer.id },
-          data: {
-            fullName: input.customer.fullName.trim(),
-            address: input.customer.address.trim(),
-            state: input.customer.state.trim(),
-            city: input.customer.city?.trim() || null,
-            // Only update email if it doesn't belong to another customer in this store
-            ...(cleanEmail && !existingCustomer.email ? { email: cleanEmail } : {}),
-          },
-        })
+      ? existingCustomer.isRegistered
+        ? existingCustomer
+        : await prisma.customer.update({
+            where: { id: existingCustomer.id },
+            data: {
+              fullName: input.customer.fullName.trim(),
+              address: input.customer.address.trim(),
+              state: input.customer.state.trim(),
+              city: input.customer.city?.trim() || null,
+              // Only update email if it doesn't belong to another customer in this store
+              ...(cleanEmail && !existingCustomer.email ? { email: cleanEmail } : {}),
+            },
+          })
       : await prisma.customer.create({
           data: {
             storeId: store.id,
