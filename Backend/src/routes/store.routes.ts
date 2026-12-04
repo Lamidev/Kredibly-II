@@ -390,7 +390,7 @@ router.get("/analytics", async (req: Request, res: Response, next: NextFunction)
           storeId,
           paymentStatus: "UNPAID",
           orderStatus: "PENDING",
-          createdAt: { gte: new Date(now - 14 * 24 * 60 * 60 * 1000) },
+          createdAt: { gte: new Date(now - 48 * 60 * 60 * 1000) },
         },
       }),
       prisma.orderItem.findMany({
