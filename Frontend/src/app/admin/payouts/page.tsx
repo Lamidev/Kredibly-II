@@ -34,6 +34,7 @@ interface PayoutReconciliation {
   totalMerchantPending: number;
   totalOwedToMerchants: number;
   safePlatformBuffer: number | null;
+  totalSalesFeeProfit?: number;
 }
 
 export default function AdminPayoutsPage() {
@@ -105,7 +106,7 @@ export default function AdminPayoutsPage() {
 
           <Card className="p-4 space-y-1 bg-white">
             <p className="text-[10.5px] font-bold uppercase tracking-wider text-slate-500">
-              Safe Akinbyte Profit Buffer
+              Kredibly Profit (Available)
             </p>
             <p
               className={`font-mono text-xl font-extrabold ${
@@ -120,7 +121,10 @@ export default function AdminPayoutsPage() {
                 : "—"}
             </p>
             <p className="text-[11px] text-slate-500">
-              Paystack balance minus owed funds
+              Free-plan fee profit in Paystack
+              {reconciliation.totalSalesFeeProfit !== undefined
+                ? ` · All-time: ${formatCurrency(reconciliation.totalSalesFeeProfit)}`
+                : ""}
             </p>
           </Card>
 
