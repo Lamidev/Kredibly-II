@@ -61,6 +61,9 @@ interface WalletData {
     verifiedName?: string | null;
     verifiedAt?: string | null;
   };
+  kycThreshold?: number;
+  totalWithdrawn?: number;
+  kycRequiredForPayout?: boolean;
   bank: {
     bankName?: string | null;
     bankCode?: string | null;
@@ -538,8 +541,34 @@ export default function WalletPage() {
                       was verified and is awaiting quick compliance review against your payout account name.
                     </p>
                   ) : (
-                    <p className="text-xs text-slate-500">
-                      Verify your 11-digit NIN or BVN once to unlock instant bank withdrawals and daily 8:00 AM automatic payouts (auto-payouts are paused until verified).
+                    <p
+                      className={`text-xs ${
+                        wallet?.kycRequiredForPayout
+                          ? "text-amber-800 font-medium"
+                          : "text-slate-500"
+                      }`}
+                    >
+                      {wallet?.kycRequiredForPayout ? (
+                        <>
+                          You&apos;ve reached the{" "}
+                          <strong>
+                            {formatCurrency(wallet?.kycThreshold || 50000)}
+                          </strong>{" "}
+                          payout limit. Verify your 11-digit NIN or BVN once below to resume withdrawals and daily 8:00 AM payouts.
+                        </>
+                      ) : (
+                        <>
+                          Payouts up to{" "}
+                          <strong>
+                            {formatCurrency(wallet?.kycThreshold || 50000)}
+                          </strong>{" "}
+                          work without KYC
+                          {Number(wallet?.totalWithdrawn || 0) > 0
+                            ? ` (${formatCurrency(wallet?.totalWithdrawn || 0)} used)`
+                            : ""}
+                          . Verify your 11-digit NIN or BVN once to unlock unlimited withdrawals and daily payouts.
+                        </>
+                      )}
                     </p>
                   )}
                 </div>
