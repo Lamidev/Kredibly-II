@@ -74,7 +74,7 @@ export default function AdminKycPage() {
             KYC &amp; Identity Review
           </h1>
           <p className="text-xs sm:text-sm text-slate-500 mt-0.5">
-            Verify merchant identities against their linked payout bank accounts.
+            Verify merchant identities against linked payout bank accounts (required once payouts exceed ₦50,000).
           </p>
         </div>
         <Button variant="outline" size="sm" onClick={fetchKyc}>

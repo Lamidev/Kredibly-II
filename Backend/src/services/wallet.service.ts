@@ -53,6 +53,13 @@ export class WalletService {
       throw new AppError("Wallet not initialized", 400);
     }
 
+    const totalWithdrawn = await WalletService.getTotalCompletedWithdrawals(
+      store.wallet.id
+    );
+    const kycRequiredForPayout =
+      store.kycStatus !== "VERIFIED" &&
+      totalWithdrawn >= WalletService.KYC_REQUIRED_PAYOUT_THRESHOLD;
+
     return {
       storeId: store.id,
       storeName: store.name,
@@ -70,6 +77,9 @@ export class WalletService {
         verifiedName: store.kycVerifiedName,
         verifiedAt: store.kycVerifiedAt,
       },
+      kycThreshold: WalletService.KYC_REQUIRED_PAYOUT_THRESHOLD,
+      totalWithdrawn,
+      kycRequiredForPayout,
       availableBalance: store.wallet.availableBalance,
       escrowBalance: store.wallet.escrowBalance,
       transactions: store.wallet.transactions,
@@ -315,6 +325,19 @@ export class WalletService {
   }
 
   static readonly MIN_PAYOUT_AMOUNT = 110; // Ensures netPayout >= ₦100 (Paystack min transfer) after ₦10 fee
+  static readonly KYC_REQUIRED_PAYOUT_THRESHOLD = 50000; // Require 1-time NIN/BVN KYC once cumulative payouts exceed ₦50,000
+
+  private static async getTotalCompletedWithdrawals(walletId: string): Promise<number> {
+    const agg = await prisma.transaction.aggregate({
+      where: {
+        walletId,
+        type: "WITHDRAWAL",
+        status: "COMPLETED",
+      },
+      _sum: { amount: true },
+    });
+    return Math.round(Number(agg._sum.amount || 0) * 100) / 100;
+  }
 
   /**
    * Send 6-digit OTP to merchant email before initiating a wallet withdrawal
@@ -355,6 +378,18 @@ export class WalletService {
         `Withdrawals are temporarily locked for 24 hours after a bank account change. Unlocks on ${unlockStr}.`,
         403
       );
+    }
+
+    if (store.kycStatus !== "VERIFIED") {
+      const totalWithdrawn = await WalletService.getTotalCompletedWithdrawals(
+        store.wallet.id
+      );
+      if (totalWithdrawn + amount > WalletService.KYC_REQUIRED_PAYOUT_THRESHOLD) {
+        throw new AppError(
+          `Identity verification (NIN or BVN) is required once total payouts exceed ₦${WalletService.KYC_REQUIRED_PAYOUT_THRESHOLD.toLocaleString("en-NG")}. Verify once in Wallet & Payouts to continue.`,
+          403
+        );
+      }
     }
 
     const available = Number(store.wallet.availableBalance);
@@ -530,6 +565,18 @@ export class WalletService {
         `Withdrawals are temporarily locked for 24 hours after a bank account change. Unlocks on ${unlockStr}.`,
         403
       );
+    }
+
+    if (store.kycStatus !== "VERIFIED") {
+      const totalWithdrawn = await WalletService.getTotalCompletedWithdrawals(
+        store.wallet.id
+      );
+      if (totalWithdrawn + amount > WalletService.KYC_REQUIRED_PAYOUT_THRESHOLD) {
+        throw new AppError(
+          `Identity verification (NIN or BVN) is required once total payouts exceed ₦${WalletService.KYC_REQUIRED_PAYOUT_THRESHOLD.toLocaleString("en-NG")}. Verify once in Wallet & Payouts to continue.`,
+          403
+        );
+      }
     }
 
     const providedHash = crypto
@@ -799,6 +846,23 @@ export class WalletService {
         const eligibleAmount = Math.floor((available - todayInflows) * 100) / 100;
 
         if (eligibleAmount < WalletService.MIN_PAYOUT_AMOUNT) continue;
+
+        if (store.kycStatus !== "VERIFIED") {
+          const totalWithdrawn = await WalletService.getTotalCompletedWithdrawals(
+            wallet.id
+          );
+          if (
+            totalWithdrawn + eligibleAmount >
+            WalletService.KYC_REQUIRED_PAYOUT_THRESHOLD
+          ) {
+            PushService.sendStorePush(store.id, {
+              title: "Verify Identity to Resume Payouts",
+              body: `${store.name} · You've reached the ₦${WalletService.KYC_REQUIRED_PAYOUT_THRESHOLD.toLocaleString("en-NG")} payout limit. Verify your NIN or BVN once in Wallet.`,
+              url: "/dashboard/wallet",
+            }).catch(() => {});
+            continue;
+          }
+        }
 
         const transferFee = WalletService.getTransferFee(eligibleAmount);
         const netPayout = Math.round((eligibleAmount - transferFee) * 100) / 100;
