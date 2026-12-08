@@ -6,6 +6,7 @@ import { AppError } from "../middleware/errorHandler";
 import { SubscriptionService } from "../services/subscription.service";
 import { PaymentGateway } from "../services/payment.gateway";
 import { PushService } from "../services/push.service";
+import { assertValidPushEndpoint } from "../utils/pushValidation";
 import { FulfillmentService } from "../services/fulfillment.service";
 
 const router = Router();
@@ -743,6 +744,8 @@ router.post("/push-subscribe", async (req: Request, res: Response, next: NextFun
         }),
       })
       .parse(req.body);
+
+    assertValidPushEndpoint(body.endpoint);
 
     await prisma.pushSubscription.upsert({
       where: { endpoint: body.endpoint },

@@ -1,6 +1,7 @@
 import webpush from "web-push";
 import { prisma } from "../config/db";
 import { ENV } from "../config/env";
+import { isValidPushEndpoint } from "../utils/pushValidation";
 
 let vapidConfigured = false;
 if (ENV.VAPID_PUBLIC_KEY && ENV.VAPID_PRIVATE_KEY) {
@@ -28,6 +29,12 @@ export class PushService {
 
     await Promise.all(
       subs.map(async (sub) => {
+        if (!isValidPushEndpoint(sub.endpoint)) {
+          await prisma.pushSubscription
+            .delete({ where: { id: sub.id } })
+            .catch(() => {});
+          return;
+        }
         try {
           await webpush.sendNotification(
             {

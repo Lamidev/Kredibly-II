@@ -5,6 +5,7 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { toast } from "sonner";
 import { api } from "@/lib/api";
+import { getIdempotencyKey, clearIdempotencyKey } from "@/lib/idempotency";
 import { trackEvent } from "@/lib/analytics";
 import { useAuthStore } from "@/store/useAuthStore";
 import {
@@ -545,7 +546,11 @@ export default function ProductsPage() {
         toast.success("Product updated!");
       } else {
         const isFirstProduct = products.length === 0;
-        const res = await api.post("/products", payload);
+        const idempotencyKey = getIdempotencyKey("product-create", payload);
+        const res = await api.post("/products", payload, {
+          headers: { "Idempotency-Key": idempotencyKey },
+        });
+        clearIdempotencyKey("product-create");
         const created = res.data?.data;
         if (isFirstProduct) {
           trackEvent("first_product_added");
