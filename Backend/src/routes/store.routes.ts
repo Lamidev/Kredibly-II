@@ -5,6 +5,7 @@ import { requireAuth } from "../middleware/auth";
 import { prisma } from "../config/db";
 import { AppError } from "../middleware/errorHandler";
 import { PushService } from "../services/push.service";
+import { assertValidPushEndpoint } from "../utils/pushValidation";
 import { SubscriptionService } from "../services/subscription.service";
 import {
   optionalValidDateSchema,
@@ -315,6 +316,8 @@ router.post("/push-subscribe", async (req: Request, res: Response, next: NextFun
         }),
       })
       .parse(req.body);
+
+    assertValidPushEndpoint(body.endpoint);
 
     await prisma.pushSubscription.upsert({
       where: { endpoint: body.endpoint },

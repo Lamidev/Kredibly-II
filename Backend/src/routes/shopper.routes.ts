@@ -9,6 +9,13 @@ import { AppError } from "../middleware/errorHandler";
 import { createRateLimiter } from "../middleware/rateLimit";
 import { EmailService } from "../services/email.service";
 import { isDisposableEmail } from "../utils/disposableEmail";
+import {
+  assertLoginNotThrottled,
+  clearLoginFailures,
+  clearOtpFailures,
+  recordLoginFailure,
+  recordOtpFailure,
+} from "../utils/authThrottle";
 import { phoneNumberSchema } from "../validators/common";
 
 const router = Router();
@@ -249,8 +256,21 @@ router.post(
         customer.emailVerifyExpires < new Date() ||
         customer.emailVerifyCodeHash !== hashCode(code)
       ) {
+        const exhausted = recordOtpFailure("shopper-verify", `${store.id}:${cleanEmail}`);
+        if (exhausted && customer.emailVerifyCodeHash) {
+          await prisma.customer.update({
+            where: { id: customer.id },
+            data: { emailVerifyCodeHash: null, emailVerifyExpires: null },
+          });
+          throw new AppError(
+            "Too many incorrect verification attempts. Please request a new code.",
+            400
+          );
+        }
         throw new AppError("Invalid or expired verification code", 400);
       }
+
+      clearOtpFailures("shopper-verify", `${store.id}:${cleanEmail}`);
 
       const updated = await prisma.customer.update({
         where: { id: customer.id },
@@ -306,6 +326,7 @@ router.post(
         where: { id: customer.id },
         data: { emailVerifyCodeHash: hash, emailVerifyExpires: expires },
       });
+      clearOtpFailures("shopper-verify", `${store.id}:${cleanEmail}`);
 
       await EmailService.sendShopperCodeEmail({
         to: cleanEmail,
@@ -339,18 +360,25 @@ router.post(
         .parse(req.body);
 
       const cleanEmail = email.toLowerCase();
+      const loginKey = `${store.id}:${cleanEmail}`;
+      assertLoginNotThrottled("shopper-login", loginKey);
+
       const customer = await prisma.customer.findUnique({
         where: { storeId_email: { storeId: store.id, email: cleanEmail } },
       });
 
       if (!customer || !customer.isRegistered || !customer.passwordHash) {
+        recordLoginFailure("shopper-login", loginKey);
         throw new AppError("Invalid email or password", 401);
       }
 
       const ok = await bcrypt.compare(password, customer.passwordHash);
       if (!ok) {
+        recordLoginFailure("shopper-login", loginKey);
         throw new AppError("Invalid email or password", 401);
       }
+
+      clearLoginFailures("shopper-login", loginKey);
 
       if (!customer.emailVerified) {
         const { raw, hash, expires } = generateSixDigitCode();
@@ -416,6 +444,7 @@ router.post(
           where: { id: customer.id },
           data: { resetCodeHash: hash, resetCodeExpires: expires },
         });
+        clearOtpFailures("shopper-reset", `${store.id}:${cleanEmail}`);
         await EmailService.sendShopperCodeEmail({
           to: cleanEmail,
           fullName: customer.fullName,
@@ -448,7 +477,12 @@ router.post(
         .object({
           email: z.string().trim().email(),
           code: z.string().trim().regex(/^\d{6}$/, "Enter the 6-digit code"),
-          newPassword: z.string().min(6, "Password must be at least 6 characters"),
+          newPassword: z
+            .string()
+            .min(8, "Password must be at least 8 characters")
+            .regex(/[A-Z]/, "Password must include an uppercase letter")
+            .regex(/[a-z]/, "Password must include a lowercase letter")
+            .regex(/\d/, "Password must include a number"),
         })
         .parse(req.body);
 
@@ -464,8 +498,23 @@ router.post(
         customer.resetCodeExpires < new Date() ||
         customer.resetCodeHash !== hashCode(code)
       ) {
+        if (customer) {
+          const exhausted = recordOtpFailure("shopper-reset", `${store.id}:${cleanEmail}`);
+          if (exhausted && customer.resetCodeHash) {
+            await prisma.customer.update({
+              where: { id: customer.id },
+              data: { resetCodeHash: null, resetCodeExpires: null },
+            });
+            throw new AppError(
+              "Too many incorrect reset attempts. Please request a new code.",
+              400
+            );
+          }
+        }
         throw new AppError("Invalid or expired reset code", 400);
       }
+
+      clearOtpFailures("shopper-reset", `${store.id}:${cleanEmail}`);
 
       const passwordHash = await bcrypt.hash(newPassword, 10);
       await prisma.customer.update({
@@ -595,6 +644,7 @@ router.post(
         where: { id: customer.id },
         data: { profileOtpHash: hash, profileOtpExpires: expires },
       });
+      clearOtpFailures("shopper-profile", customer.id);
 
       await EmailService.sendShopperCodeEmail({
         to: customer.email,
@@ -649,8 +699,23 @@ router.put(
         customer.profileOtpExpires < new Date() ||
         customer.profileOtpHash !== hashCode(data.code)
       ) {
+        if (customer) {
+          const exhausted = recordOtpFailure("shopper-profile", customer.id);
+          if (exhausted && customer.profileOtpHash) {
+            await prisma.customer.update({
+              where: { id: customer.id },
+              data: { profileOtpHash: null, profileOtpExpires: null },
+            });
+            throw new AppError(
+              "Too many incorrect confirmation attempts. Please request a new code.",
+              400
+            );
+          }
+        }
         throw new AppError("Invalid or expired confirmation code", 400);
       }
+
+      clearOtpFailures("shopper-profile", customer.id);
 
       const updateData: any = {
         profileOtpHash: null,

@@ -5,6 +5,7 @@ import { useRouter } from "next/navigation";
 import { useCartStore } from "@/store/useCartStore";
 import { useShopperStore } from "@/store/useShopperStore";
 import { api } from "@/lib/api";
+import { getIdempotencyKey, clearIdempotencyKey } from "@/lib/idempotency";
 import { trackEvent } from "@/lib/analytics";
 import { formatCurrency, getImageUrl, getStorePath } from "@/lib/utils";
 import {
@@ -341,7 +342,11 @@ export function CheckoutDrawer({
         paymentMethod,
       };
 
-      const res = await api.post("/checkout/initialize", payload);
+      const idempotencyKey = getIdempotencyKey("checkout-init", payload);
+      const res = await api.post("/checkout/initialize", payload, {
+        headers: { "Idempotency-Key": idempotencyKey },
+      });
+      clearIdempotencyKey("checkout-init");
       const data = res.data.data;
 
       if (

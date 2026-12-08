@@ -7,6 +7,13 @@ import { AppError } from "../middleware/errorHandler";
 import { RegisterInput, LoginInput, BankDetailsInput } from "../validators/auth.validator";
 import { sanitizeSlug, isValidSlug, RESERVED_SLUGS } from "../utils/slug";
 import { isDisposableEmail } from "../utils/disposableEmail";
+import {
+  assertLoginNotThrottled,
+  clearLoginFailures,
+  clearOtpFailures,
+  recordLoginFailure,
+  recordOtpFailure,
+} from "../utils/authThrottle";
 import { EmailService } from "./email.service";
 import { PushService } from "./push.service";
 import { WalletService } from "./wallet.service";
@@ -164,8 +171,21 @@ export class AuthService {
       user.emailVerifyExpires.getTime() < Date.now() ||
       user.emailVerifyCodeHash !== codeHash
     ) {
+      const exhausted = recordOtpFailure("merchant-verify", user.email);
+      if (exhausted && user.emailVerifyCodeHash) {
+        await prisma.user.update({
+          where: { id: user.id },
+          data: { emailVerifyCodeHash: null, emailVerifyExpires: null },
+        });
+        throw new AppError(
+          "Too many incorrect verification attempts. Please request a new code.",
+          400
+        );
+      }
       throw new AppError("Invalid or expired verification code", 400);
     }
+
+    clearOtpFailures("merchant-verify", user.email);
 
     await prisma.user.update({
       where: { id: user.id },
@@ -256,6 +276,7 @@ export class AuthService {
         emailVerifyExpires,
       },
     });
+    clearOtpFailures("merchant-verify", user.email);
 
     await EmailService.sendEmailVerificationCode({
       to: user.email,
@@ -269,6 +290,7 @@ export class AuthService {
    */
   static async login(data: LoginInput) {
     const identifier = data.emailOrPhone.trim();
+    assertLoginNotThrottled("merchant-login", identifier);
 
     const user = await prisma.user.findFirst({
       where: {
@@ -302,13 +324,26 @@ export class AuthService {
     });
 
     if (!user) {
+      recordLoginFailure("merchant-login", identifier);
       throw new AppError("Invalid email/phone or password", 401);
+    }
+
+    // Also check canonical email key in case attacker alternates email & phone
+    if (user.email.toLowerCase() !== identifier.toLowerCase()) {
+      assertLoginNotThrottled("merchant-login", user.email);
     }
 
     const isMatch = await bcrypt.compare(data.password, user.passwordHash);
     if (!isMatch) {
+      recordLoginFailure("merchant-login", identifier);
+      if (user.email.toLowerCase() !== identifier.toLowerCase()) {
+        recordLoginFailure("merchant-login", user.email);
+      }
       throw new AppError("Invalid email/phone or password", 401);
     }
+
+    clearLoginFailures("merchant-login", identifier);
+    clearLoginFailures("merchant-login", user.email);
 
     if (!user.emailVerified) {
       await AuthService.resendVerificationCode(user.email);

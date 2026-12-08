@@ -3,6 +3,7 @@
 import { useCallback, useEffect, useState } from "react";
 import { toast } from "sonner";
 import { api } from "@/lib/api";
+import { getIdempotencyKey, clearIdempotencyKey } from "@/lib/idempotency";
 import { trackEvent } from "@/lib/analytics";
 import { formatCurrency } from "@/lib/utils";
 import { useAuthStore } from "@/store/useAuthStore";
@@ -176,10 +177,12 @@ export default function MerchantBillingPage() {
     if (tier === "STARTER") return;
     setProcessingTier(`${tier}-wallet`);
     try {
-      const res = await api.post("/subscription/upgrade-wallet", {
-        tier,
-        billingCycle,
+      const upgradePayload = { tier, billingCycle };
+      const idempotencyKey = getIdempotencyKey("subscription-upgrade-wallet", upgradePayload);
+      const res = await api.post("/subscription/upgrade-wallet", upgradePayload, {
+        headers: { "Idempotency-Key": idempotencyKey },
       });
+      clearIdempotencyKey("subscription-upgrade-wallet");
       toast.success("Plan activated!");
       trackEvent("paid_plan_upgraded", {
         tier,

@@ -2,6 +2,7 @@ import { Router, Request, Response, NextFunction } from "express";
 import { z } from "zod";
 import { requireAuth } from "../middleware/auth";
 import { createRateLimiter } from "../middleware/rateLimit";
+import { idempotencyMiddleware } from "../middleware/idempotency";
 import { SubscriptionService } from "../services/subscription.service";
 
 const router = Router();
@@ -25,6 +26,7 @@ router.get("/overview", async (req: Request, res: Response, next: NextFunction) 
 router.post(
   "/upgrade-wallet",
   subscriptionActionLimiter,
+  idempotencyMiddleware("subscription-upgrade-wallet"),
   async (req: Request, res: Response, next: NextFunction) => {
     try {
       const body = z
