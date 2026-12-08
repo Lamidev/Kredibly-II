@@ -264,7 +264,7 @@ export default function MerchantBillingPage() {
     <div className="space-y-6 max-w-6xl">
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
         <div>
-          <h1 className="font-display text-2xl font-extrabold tracking-tight text-[#0f172a]">
+          <h1 className="font-display text-xl sm:text-2xl font-bold text-[#0f172a] tracking-tight">
             Billing &amp; Plans
           </h1>
           <p className="text-xs sm:text-sm text-slate-500 mt-1">

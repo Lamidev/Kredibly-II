@@ -74,7 +74,7 @@ export default function AdminStoreDetailPage() {
 
         <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
           <div>
-            <h1 className="font-display text-2xl font-bold text-[#0f172a] tracking-tight">
+            <h1 className="font-display text-xl sm:text-2xl font-bold text-[#0f172a] tracking-tight">
               {store.name}
             </h1>
             <p className="text-xs text-slate-500">

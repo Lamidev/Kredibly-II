@@ -321,7 +321,7 @@ export default function DashboardPage() {
     <div className="space-y-6">
       {/* Greeting */}
       <div>
-        <h1 className="text-xl sm:text-2xl font-extrabold text-[#0f172a] tracking-tight">
+        <h1 className="font-display text-xl sm:text-2xl font-bold text-[#0f172a] tracking-tight">
           Welcome back, {user?.fullName?.split(" ")[0] || "Merchant"}
         </h1>
         <p className="text-xs sm:text-sm text-slate-500 mt-0.5">

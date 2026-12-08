@@ -135,7 +135,7 @@ export default function SuperAdminLayout({
   }
 
   return (
-    <div className="min-h-screen bg-[#fafaf8] text-[#0f172a] font-sans flex">
+    <div className="min-h-screen w-full max-w-[100vw] overflow-x-clip bg-[#fafaf8] text-[#0f172a] font-sans flex">
       <SuperAdminSidebar
         mobileOpen={mobileOpen}
         onMobileClose={() => setMobileOpen(false)}
@@ -179,7 +179,7 @@ export default function SuperAdminLayout({
           </div>
         </header>
 
-        <main className="flex-1 p-4 sm:p-6 lg:p-8 max-w-7xl w-full mx-auto space-y-5">
+        <main className="flex-1 p-4 sm:p-6 lg:p-8 max-w-7xl w-full mx-auto space-y-5 overflow-x-hidden">
           {pushBannerMode !== "hidden" && (
             <div className="rounded-xl border border-[#2e1065]/20 bg-white px-4 py-3 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
               <div className="flex items-center gap-2.5 text-xs text-[#0f172a]">

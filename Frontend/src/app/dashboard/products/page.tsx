@@ -738,7 +738,7 @@ export default function ProductsPage() {
       <div className="flex items-start sm:items-center justify-between gap-2.5">
         <div className="min-w-0">
           <div className="flex items-center gap-2 flex-wrap">
-            <h1 className="text-lg sm:text-2xl font-extrabold text-[#0f172a] tracking-tight truncate">
+            <h1 className="font-display text-xl sm:text-2xl font-bold text-[#0f172a] tracking-tight truncate">
               Product Catalog
             </h1>
             {!loading && (
