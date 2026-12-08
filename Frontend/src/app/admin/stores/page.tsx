@@ -132,7 +132,7 @@ export default function AdminStoresPage() {
     <div className="space-y-6">
       <div className="flex flex-wrap items-center justify-between gap-4">
         <div>
-          <h1 className="font-display text-2xl font-bold text-[#0f172a] tracking-tight">
+          <h1 className="font-display text-xl sm:text-2xl font-bold text-[#0f172a] tracking-tight">
             Stores &amp; Merchants
           </h1>
           <p className="text-xs sm:text-sm text-slate-500 mt-0.5">

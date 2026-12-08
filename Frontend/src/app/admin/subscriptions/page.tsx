@@ -255,7 +255,7 @@ export default function AdminSubscriptionsPage() {
   return (
     <div className="space-y-6">
       <div>
-        <h1 className="font-display text-2xl font-extrabold tracking-tight text-[#0f172a]">
+        <h1 className="font-display text-xl sm:text-2xl font-bold text-[#0f172a] tracking-tight">
           Subscriptions &amp; Plan Revenue
         </h1>
         <p className="text-xs sm:text-sm text-slate-500 mt-1">
