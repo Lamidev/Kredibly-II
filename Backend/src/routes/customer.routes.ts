@@ -1,6 +1,7 @@
 import { Router, Request, Response, NextFunction } from "express";
 import { requireAuth } from "../middleware/auth";
 import { prisma } from "../config/db";
+import { getOrderBaseAmount } from "../utils/orderAmount";
 
 const router = Router();
 router.use(requireAuth);
@@ -34,6 +35,9 @@ router.get("/", async (req: Request, res: Response, next: NextFunction) => {
           select: {
             id: true,
             orderNumber: true,
+            subtotal: true,
+            discountAmount: true,
+            shippingFee: true,
             totalAmount: true,
             orderStatus: true,
             paymentStatus: true,
@@ -47,7 +51,7 @@ router.get("/", async (req: Request, res: Response, next: NextFunction) => {
     const formatted = customers.map((c) => {
       const paidOrders = c.orders.filter((o) => o.paymentStatus === "PAID");
       const totalSpent = paidOrders.reduce(
-        (sum, o) => sum + Number(o.totalAmount),
+        (sum, o) => sum + getOrderBaseAmount(o),
         0
       );
 

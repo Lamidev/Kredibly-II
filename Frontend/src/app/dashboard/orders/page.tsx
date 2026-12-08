@@ -8,6 +8,7 @@ import {
   formatCurrency,
   formatWhatsAppNumber,
   getImageUrl,
+  getMerchantOrderAmount,
 } from "@/lib/utils";
 import {
   Package,
@@ -172,7 +173,7 @@ export default function OrdersPage() {
 
   const totalRevenue = orders
     .filter((o) => o.paymentStatus === "PAID")
-    .reduce((sum, o) => sum + Number(o.totalAmount || 0), 0);
+    .reduce((sum, o) => sum + getMerchantOrderAmount(o), 0);
   const confirmedCount = orders.filter(
     (o) => o.orderStatus === "PAID" || o.orderStatus === "PROCESSING"
   ).length;
@@ -246,7 +247,7 @@ export default function OrdersPage() {
       ? `https://${store.slug}.kredibly.shop`
       : "our store";
     const msg = encodeURIComponent(
-      `Hi ${order.customer.fullName}, I noticed you tried to order ${itemsText} (${formatCurrency(order.totalAmount)}) from ${store?.name || "our store"} earlier. Did you have any issue with payment? Happy to help you complete it here: ${storeLink}`
+      `Hi ${order.customer.fullName}, I noticed you tried to order ${itemsText} (${formatCurrency(getMerchantOrderAmount(order))}) from ${store?.name || "our store"} earlier. Did you have any issue with payment? Happy to help you complete it here: ${storeLink}`
     );
     return `https://wa.me/${intl}?text=${msg}`;
   };
@@ -541,9 +542,9 @@ export default function OrdersPage() {
               })}
             </div>
             <div className="pt-4 border-t border-slate-100 flex items-center justify-between font-bold">
-              <span className="text-slate-500 text-xs sm:text-sm">Total Paid</span>
+              <span className="text-slate-500 text-xs sm:text-sm">Order Amount</span>
               <span className="font-display text-lg text-[#2e1065]">
-                {formatCurrency(selectedOrder.totalAmount)}
+                {formatCurrency(getMerchantOrderAmount(selectedOrder))}
               </span>
             </div>
           </CardContent>
@@ -840,7 +841,7 @@ export default function OrdersPage() {
                           {order.customer.fullName}
                         </span>
                         <span className="font-mono text-xs font-extrabold text-[#2e1065]">
-                          {formatCurrency(order.totalAmount)}
+                          {formatCurrency(getMerchantOrderAmount(order))}
                         </span>
                         <Badge variant="warning">Unpaid</Badge>
                       </div>
@@ -931,7 +932,7 @@ export default function OrdersPage() {
                               #{order.orderNumber}
                             </span>
                             <span className="font-mono text-xs font-bold text-[#0f172a] shrink-0">
-                              {formatCurrency(order.totalAmount)}
+                              {formatCurrency(getMerchantOrderAmount(order))}
                             </span>
                           </div>
                           <div className="flex items-center justify-between gap-2">
@@ -1021,7 +1022,7 @@ export default function OrdersPage() {
                           {getStatusBadge(order.orderStatus)}
                         </td>
                         <td className="py-3.5 px-4 font-mono font-bold text-[#0f172a] whitespace-nowrap">
-                          {formatCurrency(order.totalAmount)}
+                          {formatCurrency(getMerchantOrderAmount(order))}
                         </td>
                       </tr>
                       );

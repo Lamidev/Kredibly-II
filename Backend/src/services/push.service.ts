@@ -91,10 +91,13 @@ export class PushService {
         createdAt: { gte: since },
       },
       _count: { id: true },
-      _sum: { totalAmount: true },
+      _sum: { subtotal: true, discountAmount: true, shippingFee: true },
     });
     const orderCount = agg._count.id || 0;
-    const gmv = Number(agg._sum.totalAmount || 0).toLocaleString("en-NG", {
+    const rawSales =
+      Math.max(0, Number(agg._sum.subtotal || 0) - Number(agg._sum.discountAmount || 0)) +
+      Number(agg._sum.shippingFee || 0);
+    const gmv = rawSales.toLocaleString("en-NG", {
       minimumFractionDigits: 2,
       maximumFractionDigits: 2,
     });

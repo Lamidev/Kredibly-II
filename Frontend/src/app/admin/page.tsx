@@ -4,7 +4,7 @@ import { useEffect, useState } from "react";
 import Link from "next/link";
 import { toast } from "sonner";
 import { api } from "@/lib/api";
-import { formatCurrency } from "@/lib/utils";
+import { formatCurrency, getMerchantOrderAmount } from "@/lib/utils";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
 import {
@@ -206,7 +206,7 @@ export default function SuperAdminOverviewPage() {
                       <Badge variant="secondary">{ord.orderStatus}</Badge>
                     </td>
                     <td className="px-5 py-3.5 text-right font-bold text-[#0f172a]">
-                      {formatCurrency(ord.totalAmount)}
+                      {formatCurrency(getMerchantOrderAmount(ord))}
                     </td>
                   </tr>
                 ))

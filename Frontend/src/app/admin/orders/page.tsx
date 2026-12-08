@@ -3,7 +3,7 @@
 import { useEffect, useState } from "react";
 import { toast } from "sonner";
 import { api } from "@/lib/api";
-import { formatCurrency } from "@/lib/utils";
+import { formatCurrency, getMerchantOrderAmount } from "@/lib/utils";
 import { Card } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
@@ -164,7 +164,7 @@ export default function AdminOrdersPage() {
                       </Badge>
                     </td>
                     <td className="px-5 py-3.5 text-right font-bold text-[#0f172a]">
-                      {formatCurrency(ord.totalAmount)}
+                      {formatCurrency(getMerchantOrderAmount(ord))}
                     </td>
                   </tr>
                 ))

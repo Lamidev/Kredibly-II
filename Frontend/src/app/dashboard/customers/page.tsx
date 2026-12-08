@@ -4,7 +4,7 @@ import { useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
 import { toast } from "sonner";
 import { api } from "@/lib/api";
-import { formatCurrency, formatWhatsAppNumber } from "@/lib/utils";
+import { formatCurrency, formatWhatsAppNumber, getMerchantOrderAmount } from "@/lib/utils";
 import {
   Users,
   ShoppingBag,
@@ -229,7 +229,7 @@ export default function CustomersPage() {
                     </div>
                     <div className="text-right space-y-1">
                       <p className="font-mono font-bold text-[#0f172a]">
-                        {formatCurrency(ord.totalAmount)}
+                        {formatCurrency(getMerchantOrderAmount(ord))}
                       </p>
                       <Badge variant="outline" className="text-[10px]">
                         {ord.orderStatus}
