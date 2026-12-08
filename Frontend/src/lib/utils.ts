@@ -15,6 +15,25 @@ export function formatCurrency(amount: number | string, currency = "NGN"): strin
   }).format(safeAmount);
 }
 
+/**
+ * Returns the merchant's true order value (product subtotal - discount + delivery),
+ * excluding any buyer-paid Paystack processing fee bundled into `totalAmount`.
+ */
+export function getMerchantOrderAmount(order: {
+  subtotal?: number | string | null;
+  discountAmount?: number | string | null;
+  shippingFee?: number | string | null;
+  totalAmount?: number | string | null;
+}): number {
+  const subtotal = Number(order.subtotal ?? 0);
+  if (subtotal > 0) {
+    const discount = Number(order.discountAmount ?? 0);
+    const shipping = Number(order.shippingFee ?? 0);
+    return Math.round((Math.max(0, subtotal - discount) + shipping) * 100) / 100;
+  }
+  return Math.round(Number(order.totalAmount ?? 0) * 100) / 100;
+}
+
 /** Format a numeric string or number with comma thousand separators for inputs (e.g. "15000" -> "15,000"). */
 export function formatNumberInput(value: string | number): string {
   if (value === "" || value === null || value === undefined) return "";

@@ -7,6 +7,7 @@ import { SubscriptionService } from "../services/subscription.service";
 import { PaymentGateway } from "../services/payment.gateway";
 import { PushService } from "../services/push.service";
 import { assertValidPushEndpoint } from "../utils/pushValidation";
+import { getOrderBaseAmount } from "../utils/orderAmount";
 import { FulfillmentService } from "../services/fulfillment.service";
 
 const router = Router();
@@ -31,7 +32,7 @@ router.get("/overview", async (_req: Request, res: Response, next: NextFunction)
       prisma.order.count(),
       prisma.order.aggregate({
         where: { paymentStatus: "PAID" },
-        _sum: { totalAmount: true },
+        _sum: { subtotal: true, discountAmount: true, shippingFee: true },
         _count: { id: true },
       }),
       prisma.transaction.aggregate({
@@ -60,7 +61,12 @@ router.get("/overview", async (_req: Request, res: Response, next: NextFunction)
         activeStores,
         totalOrders,
         paidOrdersCount: paidOrdersAgg._count.id,
-        totalGmv: Number(paidOrdersAgg._sum.totalAmount || 0),
+        totalGmv:
+          Math.max(
+            0,
+            Number(paidOrdersAgg._sum.subtotal || 0) -
+              Number(paidOrdersAgg._sum.discountAmount || 0)
+          ) + Number(paidOrdersAgg._sum.shippingFee || 0),
         platformFeeRevenue: Number(feeAgg._sum.platformFee || 0),
         pendingKycCount,
         recentOrders,
@@ -186,6 +192,9 @@ router.get("/stores/:id", async (req: Request, res: Response, next: NextFunction
             orders: {
               select: {
                 id: true,
+                subtotal: true,
+                discountAmount: true,
+                shippingFee: true,
                 totalAmount: true,
                 paymentStatus: true,
               },
@@ -199,7 +208,7 @@ router.get("/stores/:id", async (req: Request, res: Response, next: NextFunction
 
     const paidOrders = store.orders.filter((o) => o.paymentStatus === "PAID");
     const totalGmv = paidOrders.reduce(
-      (sum, o) => sum + Number(o.totalAmount),
+      (sum, o) => sum + getOrderBaseAmount(o),
       0
     );
     const registeredCustomers = store.customers.filter((c) => c.isRegistered).length;
@@ -214,7 +223,7 @@ router.get("/stores/:id", async (req: Request, res: Response, next: NextFunction
           ordersCount: c.orders.length,
           totalSpent: c.orders
             .filter((o) => o.paymentStatus === "PAID")
-            .reduce((s, o) => s + Number(o.totalAmount), 0),
+            .reduce((s, o) => s + getOrderBaseAmount(o), 0),
         })),
         stats: {
           totalGmv,
@@ -595,6 +604,9 @@ router.get("/stores/:id", async (req: Request, res: Response, next: NextFunction
             orders: {
               select: {
                 id: true,
+                subtotal: true,
+                discountAmount: true,
+                shippingFee: true,
                 totalAmount: true,
                 paymentStatus: true,
               },
@@ -608,7 +620,7 @@ router.get("/stores/:id", async (req: Request, res: Response, next: NextFunction
 
     const paidOrders = store.orders.filter((o) => o.paymentStatus === "PAID");
     const totalGmv = paidOrders.reduce(
-      (sum, o) => sum + Number(o.totalAmount),
+      (sum, o) => sum + getOrderBaseAmount(o),
       0
     );
     const registeredCustomers = store.customers.filter((c) => c.isRegistered).length;
@@ -623,7 +635,7 @@ router.get("/stores/:id", async (req: Request, res: Response, next: NextFunction
           ordersCount: c.orders.length,
           totalSpent: c.orders
             .filter((o) => o.paymentStatus === "PAID")
-            .reduce((s, o) => s + Number(o.totalAmount), 0),
+            .reduce((s, o) => s + getOrderBaseAmount(o), 0),
         })),
         stats: {
           totalGmv,

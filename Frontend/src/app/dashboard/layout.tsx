@@ -6,7 +6,7 @@ import { usePathname, useRouter } from "next/navigation";
 import { ArrowLeft, Bell, Loader2, X } from "lucide-react";
 import { toast } from "sonner";
 import { api } from "@/lib/api";
-import { formatCurrency } from "@/lib/utils";
+import { formatCurrency, getMerchantOrderAmount } from "@/lib/utils";
 import {
   areSaleAlertsEnabled,
   playSaleChime,
@@ -134,7 +134,7 @@ export default function DashboardLayout({
           if (areSaleAlertsEnabled()) {
             playSaleChime();
             const latest = freshOrders[0];
-            const amountText = formatCurrency(latest.totalAmount);
+            const amountText = formatCurrency(getMerchantOrderAmount(latest));
             const buyerName = latest.customer?.fullName || "a customer";
 
             toast.success(`New Paid Order #${latest.orderNumber}`, {

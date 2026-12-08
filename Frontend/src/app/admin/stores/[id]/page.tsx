@@ -5,7 +5,7 @@ import Link from "next/link";
 import { useParams } from "next/navigation";
 import { toast } from "sonner";
 import { api } from "@/lib/api";
-import { formatCurrency } from "@/lib/utils";
+import { formatCurrency, getMerchantOrderAmount } from "@/lib/utils";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
 import {
@@ -270,7 +270,7 @@ export default function AdminStoreDetailPage() {
                       <Badge variant="secondary">{ord.orderStatus}</Badge>
                     </td>
                     <td className="px-5 py-3 text-right font-bold text-[#0f172a]">
-                      {formatCurrency(ord.totalAmount)}
+                      {formatCurrency(getMerchantOrderAmount(ord))}
                     </td>
                   </tr>
                 ))

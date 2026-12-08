@@ -5,7 +5,7 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { api } from "@/lib/api";
 import { useAuthStore } from "@/store/useAuthStore";
-import { formatCurrency, getImageUrl } from "@/lib/utils";
+import { formatCurrency, getImageUrl, getMerchantOrderAmount } from "@/lib/utils";
 import {
   playSaleChime,
   setSaleAlertsEnabled,
@@ -212,7 +212,7 @@ export default function DashboardPage() {
 
   const totalRevenue = orders
     .filter((o) => o.paymentStatus === "PAID")
-    .reduce((sum, o) => sum + Number(o.totalAmount || 0), 0);
+    .reduce((sum, o) => sum + getMerchantOrderAmount(o), 0);
 
   const getStatusBadge = (status: string) => {
     switch (status) {
@@ -815,7 +815,7 @@ export default function DashboardPage() {
                             #{order.orderNumber}
                           </span>
                           <span className="font-mono text-xs font-bold text-[#2e1065] shrink-0">
-                            {formatCurrency(order.totalAmount)}
+                            {formatCurrency(getMerchantOrderAmount(order))}
                           </span>
                         </div>
                         <div className="flex items-center justify-between gap-2 mt-1">
@@ -891,7 +891,7 @@ export default function DashboardPage() {
                             .join(", ")}
                         </td>
                         <td className="py-3.5 px-4 font-mono font-bold text-[#2e1065] whitespace-nowrap">
-                          {formatCurrency(order.totalAmount)}
+                          {formatCurrency(getMerchantOrderAmount(order))}
                         </td>
                         <td className="py-3.5 px-4 whitespace-nowrap">
                           <div className="flex items-center justify-between gap-2">

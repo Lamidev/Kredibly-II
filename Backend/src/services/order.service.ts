@@ -7,6 +7,7 @@ import { EmailService } from "./email.service";
 import { PaymentGateway } from "./payment.gateway";
 import { PushService } from "./push.service";
 import { calculateShippingFee } from "../utils/shipping";
+import { getOrderBaseAmount } from "../utils/orderAmount";
 
 export class OrderService {
   /**
@@ -523,7 +524,7 @@ export class OrderService {
         }
       } else if (totalAmount > orderBaseAmount) {
         // Paid tier with buyer covering Paystack fee — Merchant gets 100% of product + shipping!
-        platformFee = Math.round((totalAmount - orderBaseAmount) * 100) / 100;
+        platformFee = 0;
         netAmount = orderBaseAmount;
       } else {
         // Paid tier absorbing gateway fee: 0% Kredibly commission, only gateway processing fee
@@ -532,13 +533,14 @@ export class OrderService {
         netAmount = Math.round((totalAmount - platformFee) * 100) / 100;
       }
 
-      // 5. Create Transaction audit record
+      // 5. Create Transaction audit record (record true order value so Gross - Fee = Net cleanly)
+      const recordedGross = totalAmount > orderBaseAmount ? orderBaseAmount : totalAmount;
       const walletId = order.store.wallet!.id;
       await tx.transaction.create({
         data: {
           walletId,
           orderId: order.id,
-          amount: totalAmount,
+          amount: recordedGross,
           platformFee,
           netAmount,
           type: "SALE",
@@ -568,6 +570,7 @@ export class OrderService {
         storeName: order.store.name,
         storeSlug: order.store.slug,
         storeEmail: order.store.contactEmail,
+        orderBaseAmount,
         netAmount,
         alreadyPaid: false,
       };
@@ -607,6 +610,9 @@ export class OrderService {
         }).catch((err) => console.error("Customer email dispatch failed:", err));
       }
 
+      const merchantOrderAmount =
+        result.orderBaseAmount ?? getOrderBaseAmount(result.order);
+
       if (result.owner?.email) {
         EmailService.sendNewSaleAlertToMerchant({
           to: result.owner.email,
@@ -617,25 +623,25 @@ export class OrderService {
           customerPhone: result.customer.phoneNumber,
           deliveryAddress,
           itemsSummary,
-          totalAmount: Number(result.order.totalAmount),
+          totalAmount: merchantOrderAmount,
           netAmount: result.netAmount,
         }).catch((err) => console.error("Merchant alert dispatch failed:", err));
       }
 
-      const formattedOrderTotal = Number(result.order.totalAmount).toLocaleString("en-NG", {
+      const formattedMerchantTotal = Number(merchantOrderAmount).toLocaleString("en-NG", {
         minimumFractionDigits: 2,
         maximumFractionDigits: 2,
       });
 
       PushService.sendStorePush(result.order.storeId, {
         title: `New Paid Order #${result.order.orderNumber}`,
-        body: `${result.storeName} · ₦${formattedOrderTotal} from ${result.customer.fullName}`,
+        body: `${result.storeName} · ₦${formattedMerchantTotal} from ${result.customer.fullName}`,
         url: "/dashboard/orders",
       }).catch((err) => console.error("Push notification failed:", err));
 
       PushService.sendAdminPush({
         title: `New Sale: ${result.storeName}`,
-        body: `#${result.order.orderNumber} · ₦${formattedOrderTotal} from ${result.customer.fullName}`,
+        body: `#${result.order.orderNumber} · ₦${formattedMerchantTotal} from ${result.customer.fullName}`,
         url: "/admin/orders",
       }).catch((err) => console.error("Admin order push failed:", err));
     }
@@ -784,7 +790,7 @@ export class OrderService {
       });
       if (claimed.count === 0) continue;
 
-      const totalFmt = Number(order.totalAmount).toLocaleString("en-NG");
+      const totalFmt = getOrderBaseAmount(order).toLocaleString("en-NG");
       const firstItem = order.items[0]
         ? `${order.items[0].productTitle}${order.items[0].quantity > 1 ? ` (x${order.items[0].quantity})` : ""}`
         : "items in cart";

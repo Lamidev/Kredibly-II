@@ -436,7 +436,7 @@ export class EmailService {
           <p style="margin: 0;"><strong>Customer:</strong> ${this.escapeHtml(data.customerName)}${data.customerPhone ? ` (${this.escapeHtml(data.customerPhone)})` : ""}</p>
           ${data.itemsSummary ? `<p style="margin: 0;"><strong>Items:</strong> ${this.escapeHtml(data.itemsSummary)}</p>` : ""}
           ${data.deliveryAddress ? `<p style="margin: 0;"><strong>Delivery To:</strong> ${this.escapeHtml(data.deliveryAddress)}</p>` : ""}
-          <p style="margin: 6px 0 0;"><strong>Total Paid:</strong> ₦${Number(data.totalAmount).toLocaleString()}</p>
+          <p style="margin: 6px 0 0;"><strong>Order Amount:</strong> ₦${Number(data.totalAmount).toLocaleString()}</p>
           ${data.netAmount !== undefined ? `<p style="margin: 0; color: #059669;"><strong>Net Credited to Wallet:</strong> ₦${Number(data.netAmount).toLocaleString()}</p>` : ""}
         </div>
 
@@ -446,7 +446,7 @@ export class EmailService {
       </div>
     `;
 
-    const text = `Hi ${data.merchantName},\n\nYou just received a new paid order on ${data.storeName}.\n\nOrder Number: #${data.orderNumber}\nCustomer: ${data.customerName}${data.customerPhone ? ` (${data.customerPhone})` : ""}${data.itemsSummary ? `\nItems: ${data.itemsSummary}` : ""}${data.deliveryAddress ? `\nDelivery: ${data.deliveryAddress}` : ""}\nTotal Paid: NGN ${Number(data.totalAmount).toLocaleString()}${data.netAmount !== undefined ? `\nNet Wallet Credit: NGN ${Number(data.netAmount).toLocaleString()}` : ""}\n\nFulfill Order: ${ordersUrl}`;
+    const text = `Hi ${data.merchantName},\n\nYou just received a new paid order on ${data.storeName}.\n\nOrder Number: #${data.orderNumber}\nCustomer: ${data.customerName}${data.customerPhone ? ` (${data.customerPhone})` : ""}${data.itemsSummary ? `\nItems: ${data.itemsSummary}` : ""}${data.deliveryAddress ? `\nDelivery: ${data.deliveryAddress}` : ""}\nOrder Amount: NGN ${Number(data.totalAmount).toLocaleString()}${data.netAmount !== undefined ? `\nNet Wallet Credit: NGN ${Number(data.netAmount).toLocaleString()}` : ""}\n\nFulfill Order: ${ordersUrl}`;
 
     return this.send({
       to: data.to,
