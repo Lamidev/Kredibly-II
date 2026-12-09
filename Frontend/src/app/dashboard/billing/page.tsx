@@ -358,7 +358,9 @@ export default function MerchantBillingPage() {
 
           const features = [
             `Up to ${plan.maxProducts >= 2000 ? "1,000+" : plan.maxProducts} products`,
-            `Up to ${plan.maxImagesPerProduct} images per product`,
+            plan.maxImagesPerProduct === 1
+              ? "1 image per product"
+              : `Up to ${plan.maxImagesPerProduct} images per product`,
             plan.platformFeePercent === 0
               ? "0% Kredibly commission (keep 100%)"
               : `${plan.platformFeePercent}% Kredibly fee (buyers cover Paystack)`,

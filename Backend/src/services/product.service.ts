@@ -38,7 +38,7 @@ export class ProductService {
 
     if (data.images && data.images.length > plan.maxImagesPerProduct) {
       throw new AppError(
-        `${plan.name} allows up to ${plan.maxImagesPerProduct} images per product. Upgrade your plan to upload more.`,
+        `${plan.name} allows up to ${plan.maxImagesPerProduct} ${plan.maxImagesPerProduct === 1 ? "image" : "images"} per product. Upgrade your plan to upload more.`,
         403
       );
     }
