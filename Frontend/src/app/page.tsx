@@ -1080,7 +1080,7 @@ export default function HomePage() {
                   </li>
                   <li className="flex items-center gap-2">
                     <CheckCircle2 className="w-4 h-4 text-[#3b0764] shrink-0" />
-                    <span>Up to <strong>50 Products</strong></span>
+                    <span>Up to <strong>50 Products</strong> &amp; 2 photos each</span>
                   </li>
                   <li className="flex items-center gap-2">
                     <CheckCircle2 className="w-4 h-4 text-[#3b0764] shrink-0" />

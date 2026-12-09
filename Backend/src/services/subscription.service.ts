@@ -28,7 +28,7 @@ export const DEFAULT_PLANS: Array<{
     monthlyPrice: 0,
     annualPrice: 0,
     maxProducts: 10,
-    maxImagesPerProduct: 2,
+    maxImagesPerProduct: 1,
     platformFeePercent: 1.5,
     allowPassFee: false,
     allowPromoCodes: false,

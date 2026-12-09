@@ -402,7 +402,8 @@ export default function AdminSubscriptionsPage() {
 
                   <p className="text-xs text-slate-600">
                     Up to <strong>{p.maxProducts.toLocaleString()}</strong> products ·{" "}
-                    <strong>{p.maxImagesPerProduct}</strong> photos each ·{" "}
+                    <strong>{p.maxImagesPerProduct}</strong>{" "}
+                    {p.maxImagesPerProduct === 1 ? "photo" : "photos"} each ·{" "}
                     <strong>{p.platformFeePercent}%</strong> sales fee
                   </p>
                 </div>

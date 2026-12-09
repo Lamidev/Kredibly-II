@@ -119,7 +119,7 @@ export default function ProductsPage() {
   } | null>(null);
   const [copiedShare, setCopiedShare] = useState(false);
   const [existingImages, setExistingImages] = useState<string[]>([]);
-  const [maxImages, setMaxImages] = useState(2);
+  const [maxImages, setMaxImages] = useState(1);
   const [maxProducts, setMaxProducts] = useState<number>(() => {
     const tier = store?.subscriptionTier;
     if (tier === "BUSINESS") return 2000;
@@ -214,7 +214,9 @@ export default function ProductsPage() {
     if (!files || files.length === 0) return;
 
     if (imagePreviews.length + files.length > maxImages) {
-      setErrorMsg(`Maximum ${maxImages} images allowed per product on your current plan.`);
+      setErrorMsg(
+        `Maximum ${maxImages} ${maxImages === 1 ? "image" : "images"} allowed per product on your current plan.`
+      );
       e.target.value = "";
       return;
     }
@@ -920,7 +922,7 @@ export default function ProductsPage() {
                 No products added yet
               </h2>
               <p className="text-xs sm:text-sm text-slate-500 mb-6">
-                Add your first product in 30 seconds. Snap 2 photos, set a price, and start sharing your link.
+                Add your first product in 30 seconds. Snap a photo, set a price, and start sharing your link.
               </p>
               <Button onClick={openCreateModal}>
                 <Plus className="w-4 h-4" />

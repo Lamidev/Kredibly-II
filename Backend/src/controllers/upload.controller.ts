@@ -47,7 +47,7 @@ export const upload = multer({
   fileFilter,
   limits: {
     fileSize: 5 * 1024 * 1024, // 5MB max ceiling (client compresses to <100KB)
-    files: 2, // Maximum 2 images per upload
+    files: 5, // Maximum 5 images per upload (tier-enforced on product save)
   },
 });
 
@@ -98,8 +98,8 @@ export class UploadController {
         throw new AppError("No image files provided", 400);
       }
 
-      if (files.length > 2) {
-        throw new AppError("Maximum of 2 images allowed per product", 400);
+      if (files.length > 5) {
+        throw new AppError("Maximum of 5 images allowed per upload", 400);
       }
 
       for (const file of files) {
