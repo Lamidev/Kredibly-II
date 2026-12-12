@@ -13,6 +13,7 @@ interface LegalLayoutProps {
 
 const TABS = [
   { label: "Terms of Service", href: "/terms" },
+  { label: "Acceptable Use Policy", href: "/acceptable-use" },
   { label: "Privacy Policy", href: "/privacy" },
   { label: "Refund & Returns Policy", href: "/refund-policy" },
 ];
@@ -141,6 +142,9 @@ export function LegalLayout({
             <div className="flex flex-wrap items-center justify-center gap-6 text-xs font-medium">
               <Link href="/terms" className="hover:text-[#090D16] transition-colors">
                 Terms of Service
+              </Link>
+              <Link href="/acceptable-use" className="hover:text-[#090D16] transition-colors">
+                Acceptable Use
               </Link>
               <Link href="/privacy" className="hover:text-[#090D16] transition-colors">
                 Privacy Policy

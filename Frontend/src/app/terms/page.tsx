@@ -11,7 +11,7 @@ export default function TermsPage() {
     <LegalLayout
       title="Terms of Service"
       subtitle="The contractual agreement governing your use of Kredibly storefronts, verified checkout, merchant dashboards, and settlement tools."
-      lastUpdated="November 19, 2026"
+      lastUpdated="December 12, 2026"
     >
       <div className="space-y-8">
         <div>
@@ -76,11 +76,11 @@ export default function TermsPage() {
             4. Subscription Plans, Billing &amp; Wallet Deductions
           </h2>
           <p className="text-sm leading-relaxed text-[#525B6C]">
-            Kredibly operates on a transparent SaaS subscription structure with three billing cycles: Quarterly, Biannual, and Annual:
+            Kredibly operates on a transparent SaaS structure with a free Starter plan (1.5% Kredibly sales fee) and paid Monthly or Annual subscription plans (Starter Plus, Deluxe, and Ultimate):
           </p>
           <ul className="list-disc pl-5 mt-3 space-y-2 text-sm text-[#525B6C]">
             <li>
-              <strong>0% Platform Commission:</strong> Kredibly does not take a percentage fee from your sales on paid plans. Merchants keep 100% of their product margins, subject only to third-party payment gateway processing fees (e.g., Nomba transfer fees).
+              <strong>0% Platform Commission on Paid Plans:</strong> Kredibly takes 0% commission from your sales on Starter Plus, Deluxe, and Ultimate plans. Merchants keep 100% of their product and delivery prices, while third-party payment gateway processing fees (e.g., Paystack checkout fees) are covered by the buyer at checkout (or optionally absorbed by the merchant on paid plans).
             </li>
             <li>
               <strong>Wallet Deduction Option:</strong> For merchant convenience, renewal fees may be deducted directly from your verified Kredibly sales wallet balance upon your authorized opt-in.
@@ -115,7 +115,7 @@ export default function TermsPage() {
                 <strong>Live Order Tracking:</strong> Buyers can track their order status anytime using their order number or phone number and contact the merchant or support if an issue arises.
               </li>
               <li>
-                <strong>Merchant Settlement:</strong> Net order proceeds are credited to the merchant&apos;s available wallet balance for instant manual withdrawal or automated T+1 daily settlement.
+                <strong>Merchant Settlement:</strong> Net order proceeds clear next business day (T+1) and are automatically disbursed daily at 8:00 AM WAT (with an 11:00 AM WAT retry) directly to the merchant&apos;s verified Nigerian bank account, or via instant manual withdrawal (subject to the ₦110 minimum, transfer fee, and NIN/BVN KYC verification above ₦50,000 cumulative payouts).
               </li>
             </ol>
           </div>
